@@ -2,6 +2,9 @@
  * السلة — تُحفظ في المتصفح، وتُرسل إلى الخادم عند تأكيد الطلب.
  * إذا لم يكن الخادم مربوطاً في config.js يُفتح الطلب في واتساب.
  */
+(function () {
+"use strict";
+
 const CART_KEY = "sili_cart_v1";
 const CART_SIZES = ["XS", "S", "M", "L", "XL", "XXL"];
 const CART_CURRENCY = "ل.س";
@@ -289,3 +292,4 @@ function setupCart() {
 }
 
 setupCart();
+})();

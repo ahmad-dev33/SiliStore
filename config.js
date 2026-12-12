@@ -5,5 +5,5 @@
  * مثال: apiBase: "https://sili-api.ahmad.workers.dev"
  */
 window.SILI_CONFIG = {
-  apiBase: "",
+  apiBase: "https://sili-api.ahmad-dana963.workers.dev",
 };

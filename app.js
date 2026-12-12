@@ -367,7 +367,6 @@ function setupForm() {
   const locationStatus = document.getElementById("locationStatus");
   const formOffer = document.getElementById("formOffer");
   const successBox = document.getElementById("orderSuccess");
-  const whatsappBtn = document.getElementById("whatsappSubmit");
 
   const updateGiftNote = () => {
     if (!formOffer) return;
@@ -468,24 +467,27 @@ function setupForm() {
 
   clearMapBtn?.addEventListener("click", resetMap);
 
-  function showSuccess(order, data) {
-    if (!successBox) return;
+  /**
+   * الطلب يصل إلى المتجر بطريقتين: رسالة واتساب من جوال المشتري،
+   * ونسخة بريد عبر Formspree. المشتري يرى زر تأكيد واحد فقط.
+   */
+  function showSuccess(order, data, waWindow) {
     const details = buildOrderMessage({ ...data, order: order.number });
     const whatsappUrl = getWhatsAppUrl(details);
-    const mailLink = data.email
-      ? `<a class="btn btn-ghost" href="mailto:${encodeURIComponent(data.email)}?subject=${encodeURIComponent(
-          `تأكيد طلب ${order.number} — ${STORE.name}`,
-        )}&body=${encodeURIComponent(details)}">إرسال نسخة إلى بريدي</a>`
-      : "";
+    if (waWindow) waWindow.location.href = whatsappUrl;
+    if (!successBox) return;
+
+    // إن منع المتصفح النافذة الجديدة نضع رابطاً بديلاً.
+    const fallback = waWindow
+      ? ""
+      : `<div class="form-actions"><a class="btn btn-primary" href="${whatsappUrl}" target="_blank" rel="noopener">إرسال التفاصيل على واتساب</a></div>`;
+
     successBox.innerHTML = `
       <div class="order-success-card">
         <strong>تم استلام طلبك ${escapeHtml(order.number)}</strong>
         <p>حالته الآن «بالطريق إليك». سيتواصل معك المتجر على الرقم ${escapeHtml(data.phone)}.</p>
-        <div class="form-actions">
-          <a class="btn btn-primary" href="${whatsappUrl}" target="_blank" rel="noopener">تأكيد الطلب على واتساب</a>
-          ${mailLink}
-        </div>
-        <p class="account-note">أُرسلت نسخة من الطلب إلى بريد المتجر. الدفع عند التسليم.</p>
+        ${fallback}
+        <p class="account-note">أرسلنا تفاصيل الطلب إلى واتساب المتجر وإلى بريده. الدفع عند التسليم.</p>
       </div>`;
     successBox.classList.remove("hidden");
     successBox.scrollIntoView({ behavior: "smooth", block: "center" });
@@ -508,25 +510,18 @@ function setupForm() {
       return;
     }
 
+    // نفتح نافذة واتساب الآن (داخل ضغطة الزر) كي لا يمنعها المتصفح.
+    const waWindow = window.open("", "_blank");
     const order = await submitToSite(data);
-    if (!order) return;
-    showSuccess(order, data);
+    if (!order) {
+      if (waWindow) waWindow.close();
+      return;
+    }
+    showSuccess(order, data, waWindow);
     orderForm.reset();
     resetMap();
     setFeedback("");
     window.SiliAccount?.refresh();
-  });
-
-  whatsappBtn?.addEventListener("click", () => {
-    const data = readForm();
-    const error = validateForm(data);
-    if (error) {
-      setFeedback(error, "error");
-      return;
-    }
-    window.SiliAccount?.rememberContact(data);
-    window.open(getWhatsAppUrl(buildOrderMessage(data)), "_blank", "noopener");
-    setFeedback("فتحنا واتساب مع تفاصيل طلبك. راجع الرسالة ثم اضغط إرسال.", "success");
   });
 }
 

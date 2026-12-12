@@ -156,8 +156,8 @@ function renderProducts() {
       : "";
     const inquiryMessage = `مرحباً، أرغب بالاستفسار عن ${product.code ? product.code + " - " : ""}${product.name} (${priceText(product.price)})${isGiftEligible(product) ? " + هدية " + STORE.freeGift.name + " مجاناً" : ""}`;
     return `
-    <article class="product-card">
-      <div class="product-media">
+    <article class="product-card" data-product-id="${escapeAttr(product.id)}">
+      <div class="product-media" role="button" tabindex="0" title="اضغطي لإضافة المنتج إلى السلة">
         <img src="${escapeAttr(product.image)}" alt="${escapeAttr(product.name)}" loading="lazy">
         ${badge}
       </div>
@@ -184,6 +184,19 @@ function renderProducts() {
   document.querySelectorAll(".add-to-cart").forEach((button) => {
     button.addEventListener("click", () => {
       if (window.SiliCart) window.SiliCart.add(button.dataset.productId);
+    });
+  });
+
+  // الضغط على صورة المنتج أو اسمه يضيفه للسلة ويكمل بياناته.
+  document.querySelectorAll(".product-card").forEach((card) => {
+    const add = () => window.SiliCart && window.SiliCart.add(card.dataset.productId);
+    card.querySelector(".product-media")?.addEventListener("click", add);
+    card.querySelector(".product-title-row h3")?.addEventListener("click", add);
+    card.querySelector(".product-media")?.addEventListener("keydown", (event) => {
+      if (event.key === "Enter" || event.key === " ") {
+        event.preventDefault();
+        add();
+      }
     });
   });
 }

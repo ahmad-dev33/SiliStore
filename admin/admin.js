@@ -2,6 +2,7 @@ const DEFAULT_PASSWORD_HASH = "240be518fabd2724ddb6f04eeb1da5967448d7e831c08c8fa
 const AUTH_SESSION_KEY = "corset_admin_auth";
 const HASH_STORAGE_KEY = "corset_admin_hash";
 const DRAFT_STORAGE_KEY = "corset_admin_products_draft";
+const GH_SETTINGS_KEY = "corset_gh_settings_v1";
 
 const loginScreen = document.getElementById("loginScreen");
 const adminApp = document.getElementById("adminApp");
@@ -20,14 +21,21 @@ const passwordModal = document.getElementById("passwordModal");
 const passwordChangeForm = document.getElementById("passwordChangeForm");
 const passwordFeedback = document.getElementById("passwordFeedback");
 
+const imageInput = document.getElementById("image");
+const imageFileInput = document.getElementById("imageFile");
+const imagePreview = document.getElementById("imagePreview");
+const imageHint = document.getElementById("imageHint");
+const ghFeedback = document.getElementById("ghFeedback");
+
 let products = [];
+let pendingImage = null; // { dataUrl, base64 }
 
 function escapeHtml(value) {
   return String(value ?? "")
     .replace(/&/g, "&amp;")
     .replace(/</g, "&lt;")
     .replace(/>/g, "&gt;")
-    .replace(/\"/g, "&quot;")
+    .replace(/"/g, "&quot;")
     .replace(/'/g, "&#39;");
 }
 
@@ -42,6 +50,7 @@ function getStoredHash() {
 }
 
 function setFeedback(el, message, type = "") {
+  if (!el) return;
   el.textContent = message;
   el.className = `feedback ${type}`.trim();
 }
@@ -76,6 +85,234 @@ function clearDraft() {
 function uid() {
   return `p${Date.now().toString(36)}${Math.random().toString(36).slice(2, 7)}`;
 }
+
+/* ---------------- إعدادات GitHub ---------------- */
+
+function loadGhSettings() {
+  try {
+    const parsed = JSON.parse(localStorage.getItem(GH_SETTINGS_KEY) || "{}");
+    return parsed && typeof parsed === "object" ? parsed : {};
+  } catch {
+    return {};
+  }
+}
+
+function saveGhSettings(settings) {
+  localStorage.setItem(GH_SETTINGS_KEY, JSON.stringify(settings));
+}
+
+function isGhReady(settings) {
+  return Boolean(settings && settings.owner && settings.repo && settings.token);
+}
+
+function ghHeaders(settings) {
+  return {
+    Authorization: `Bearer ${settings.token}`,
+    Accept: "application/vnd.github+json",
+    "X-GitHub-Api-Version": "2022-11-28",
+  };
+}
+
+function ghContentsUrl(settings, path, ref) {
+  const owner = encodeURIComponent(String(settings.owner).trim());
+  const repo = encodeURIComponent(String(settings.repo).trim());
+  const safePath = String(path).split("/").map(encodeURIComponent).join("/");
+  const query = ref ? `?ref=${encodeURIComponent(ref)}` : "";
+  return `https://api.github.com/repos/${owner}/${repo}/contents/${safePath}${query}`;
+}
+
+async function ghErrorMessage(response) {
+  let detail = "";
+  try {
+    const body = await response.json();
+    detail = body && body.message ? body.message : "";
+  } catch { /* ignore */ }
+
+  if (response.status === 401) return "التوكن غير صحيح أو منتهي. أنشئ توكن جديداً.";
+  if (response.status === 403) return "التوكن لا يملك صلاحية الكتابة على المستودع (Contents: Read and write).";
+  if (response.status === 404) return "لم أجد المستودع أو الملف. تحقق من اسم المستخدم واسم المستودع.";
+  if (response.status === 409) return "تعارض في التحديث. أعد المحاولة بعد ثوانٍ.";
+  return `فشل الاتصال بـ GitHub (${response.status}). ${detail}`.trim();
+}
+
+function toBase64Utf8(text) {
+  const bytes = new TextEncoder().encode(text);
+  let binary = "";
+  const chunk = 0x8000;
+  for (let i = 0; i < bytes.length; i += chunk) {
+    binary += String.fromCharCode.apply(null, bytes.subarray(i, i + chunk));
+  }
+  return btoa(binary);
+}
+
+async function ghPutFile(settings, path, base64Content, message) {
+  const branch = String(settings.branch || "main").trim() || "main";
+
+  let sha = null;
+  const head = await fetch(ghContentsUrl(settings, path, branch), { headers: ghHeaders(settings) });
+  if (head.ok) {
+    const data = await head.json();
+    sha = data.sha;
+  } else if (head.status !== 404) {
+    throw new Error(await ghErrorMessage(head));
+  }
+
+  const response = await fetch(ghContentsUrl(settings, path), {
+    method: "PUT",
+    headers: { ...ghHeaders(settings), "Content-Type": "application/json" },
+    body: JSON.stringify({
+      message,
+      content: base64Content,
+      branch,
+      ...(sha ? { sha } : {}),
+    }),
+  });
+
+  if (!response.ok) throw new Error(await ghErrorMessage(response));
+  return response.json();
+}
+
+function buildProductsFileContent() {
+  return `/**\n * ملف المنتجات — هذا هو المصدر الأساسي لمنتجات المتجر.\n * تم تصديره من لوحة التحكم /admin\n * تاريخ التصدير: ${new Date().toLocaleString("ar-SA")}\n */\nwindow.STORE_PRODUCTS = ${JSON.stringify(products, null, 2)};\n`;
+}
+
+async function publishProducts() {
+  const settings = loadGhSettings();
+  if (!isGhReady(settings)) {
+    setFeedback(ghFeedback, "أكمل إعدادات النشر (المستخدم، المستودع، التوكن) ثم اضغط حفظ الإعدادات.", "error");
+    return false;
+  }
+
+  const button = document.getElementById("publishBtn");
+  if (button) button.disabled = true;
+  setFeedback(ghFeedback, "جارٍ النشر إلى GitHub...");
+
+  try {
+    await ghPutFile(settings, "products.js", toBase64Utf8(buildProductsFileContent()), "تحديث المنتجات من لوحة التحكم");
+    clearDraft();
+    const time = new Date().toLocaleTimeString("ar-EG", { hour: "2-digit", minute: "2-digit" });
+    setFeedback(ghFeedback, `تم النشر ${time}. يظهر التحديث في المتجر خلال دقيقة تقريباً.`, "success");
+    return true;
+  } catch (error) {
+    setFeedback(ghFeedback, error.message || "تعذر النشر.", "error");
+    return false;
+  } finally {
+    if (button) button.disabled = false;
+  }
+}
+
+async function testGhConnection() {
+  const settings = readGhForm();
+  if (!settings.owner || !settings.repo || !settings.token) {
+    setFeedback(ghFeedback, "أكمل اسم المستخدم واسم المستودع والتوكن.", "error");
+    return;
+  }
+  setFeedback(ghFeedback, "جارٍ اختبار الاتصال...");
+  try {
+    const response = await fetch(`https://api.github.com/repos/${encodeURIComponent(settings.owner)}/${encodeURIComponent(settings.repo)}`, {
+      headers: ghHeaders(settings),
+    });
+    if (!response.ok) throw new Error(await ghErrorMessage(response));
+    const repo = await response.json();
+    const canWrite = repo.permissions && repo.permissions.push !== false;
+    setFeedback(
+      ghFeedback,
+      canWrite
+        ? `الاتصال ناجح: ${repo.full_name} — الفرع ${repo.default_branch}.`
+        : `الاتصال ناجح لكن التوكن للقراءة فقط. أنشئ توكن بصلاحية Contents: Read and write.`,
+      canWrite ? "success" : "error",
+    );
+  } catch (error) {
+    setFeedback(ghFeedback, error.message || "تعذر الاتصال.", "error");
+  }
+}
+
+function readGhForm() {
+  return {
+    owner: document.getElementById("ghOwner").value.trim(),
+    repo: document.getElementById("ghRepo").value.trim(),
+    branch: document.getElementById("ghBranch").value.trim() || "main",
+    token: document.getElementById("ghToken").value.trim(),
+    autoPublish: document.getElementById("ghAuto").checked,
+  };
+}
+
+function fillGhForm() {
+  const settings = loadGhSettings();
+  document.getElementById("ghOwner").value = settings.owner || "ahmad-dev33";
+  document.getElementById("ghRepo").value = settings.repo || "SiliStore";
+  document.getElementById("ghBranch").value = settings.branch || "main";
+  document.getElementById("ghToken").value = settings.token || "";
+  document.getElementById("ghAuto").checked = settings.autoPublish !== false;
+}
+
+/* ---------------- الصور ---------------- */
+
+function showImagePreview(src) {
+  if (!src) {
+    imagePreview.hidden = true;
+    imagePreview.removeAttribute("src");
+    return;
+  }
+  imagePreview.src = normalizeImagePath(src);
+  imagePreview.hidden = false;
+}
+
+function clearPendingImage() {
+  pendingImage = null;
+  imageFileInput.value = "";
+}
+
+async function compressImage(file) {
+  const dataUrl = await new Promise((resolve, reject) => {
+    const reader = new FileReader();
+    reader.onload = () => resolve(String(reader.result));
+    reader.onerror = () => reject(new Error("تعذر قراءة ملف الصورة."));
+    reader.readAsDataURL(file);
+  });
+
+  const image = await new Promise((resolve, reject) => {
+    const img = new Image();
+    img.onload = () => resolve(img);
+    img.onerror = () => reject(new Error("ملف الصورة غير صالح."));
+    img.src = dataUrl;
+  });
+
+  const maxSide = 1400;
+  const scale = Math.min(1, maxSide / Math.max(image.width, image.height));
+  const canvas = document.createElement("canvas");
+  canvas.width = Math.round(image.width * scale);
+  canvas.height = Math.round(image.height * scale);
+  const context = canvas.getContext("2d");
+  context.drawImage(image, 0, 0, canvas.width, canvas.height);
+  return canvas.toDataURL("image/jpeg", 0.85);
+}
+
+async function handleImageFile(file) {
+  if (!file) return;
+  if (!file.type.startsWith("image/")) {
+    setFeedback(formFeedback, "اختر ملف صورة (JPG أو PNG).", "error");
+    return;
+  }
+  setFeedback(formFeedback, "جارٍ تجهيز الصورة...");
+  try {
+    const dataUrl = await compressImage(file);
+    pendingImage = { dataUrl, base64: dataUrl.split(",")[1] || "" };
+    showImagePreview(dataUrl);
+    imageHint.textContent = "صورة جاهزة. ستُرفع إلى GitHub عند الحفظ والنشر.";
+    setFeedback(formFeedback, "");
+  } catch (error) {
+    setFeedback(formFeedback, error.message || "تعذر تجهيز الصورة.", "error");
+  }
+}
+
+async function uploadPendingImage(settings, product) {
+  const name = `product-${Date.now().toString(36)}.jpg`;
+  await ghPutFile(settings, name, pendingImage.base64, `إضافة صورة المنتج: ${product.name || name}`);
+  return name;
+}
+
+/* ---------------- العرض ---------------- */
 
 function updateStats() {
   const total = products.length;
@@ -138,6 +375,9 @@ function resetForm() {
   formTitle.textContent = "إضافة منتج جديد";
   document.getElementById("saveProductBtn").textContent = "حفظ المنتج";
   cancelEditBtn.classList.add("hidden");
+  clearPendingImage();
+  showImagePreview("");
+  imageHint.textContent = "اختر صورة من الجهاز. ستُرفع إلى GitHub عند الحفظ والنشر.";
   setFeedback(formFeedback, "");
 }
 
@@ -148,9 +388,12 @@ function fillForm(product) {
   document.getElementById("name").value = product.name || "";
   document.getElementById("price").value = product.price ?? "";
   document.getElementById("badge").value = product.badge || "";
-  document.getElementById("image").value = product.image || "";
+  imageInput.value = product.image || "";
   document.getElementById("description").value = product.description || "";
   document.getElementById("available").checked = product.available !== false;
+  clearPendingImage();
+  showImagePreview(product.image);
+  imageHint.textContent = "اختر صورة جديدة لاستبدال الصورة الحالية.";
   formTitle.textContent = "تعديل المنتج";
   document.getElementById("saveProductBtn").textContent = "تحديث المنتج";
   cancelEditBtn.classList.remove("hidden");
@@ -167,7 +410,7 @@ function readProductForm() {
     name: document.getElementById("name").value.trim(),
     price: Number(document.getElementById("price").value),
     badge: document.getElementById("badge").value.trim(),
-    image: document.getElementById("image").value.trim(),
+    image: imageInput.value.trim(),
     description: document.getElementById("description").value.trim(),
     available: document.getElementById("available").checked,
   };
@@ -176,14 +419,13 @@ function readProductForm() {
 function validateProduct(product) {
   if (!product.name) return "اسم المنتج مطلوب.";
   if (!Number.isFinite(product.price) || product.price < 0) return "السعر غير صالح.";
-  if (!product.image) return "الصورة مطلوبة (اسم ملف أو رابط).";
+  if (!product.image && !pendingImage) return "الصورة مطلوبة: اختر صورة أو اكتب اسم ملف أو رابط.";
   if (!product.description) return "الوصف مطلوب.";
   return "";
 }
 
 function exportProductsFile() {
-  const content = `/**\n * ملف المنتجات — هذا هو المصدر الأساسي لمنتجات المتجر.\n * تم تصديره من لوحة التحكم /admin\n * تاريخ التصدير: ${new Date().toLocaleString("ar-SA")}\n */\nwindow.STORE_PRODUCTS = ${JSON.stringify(products, null, 2)};\n`;
-  const blob = new Blob([content], { type: "application/javascript;charset=utf-8" });
+  const blob = new Blob([buildProductsFileContent()], { type: "application/javascript;charset=utf-8" });
   const url = URL.createObjectURL(blob);
   const a = document.createElement("a");
   a.href = url;
@@ -192,7 +434,7 @@ function exportProductsFile() {
   a.click();
   a.remove();
   URL.revokeObjectURL(url);
-  setFeedback(formFeedback, "تم تصدير products.js. استبدل الملف في مستودع GitHub ثم ارفع التحديث.", "success");
+  setFeedback(formFeedback, "تم تصدير products.js. استخدمه إذا لم تضبط النشر التلقائي.", "success");
 }
 
 async function copyProducts() {
@@ -210,6 +452,8 @@ async function copyProducts() {
     setFeedback(formFeedback, "تم نسخ بيانات المنتجات.", "success");
   }
 }
+
+/* ---------------- الأحداث ---------------- */
 
 function bindTableActions() {
   productsTableBody.addEventListener("click", (event) => {
@@ -245,8 +489,17 @@ function bindTableActions() {
   });
 }
 
+function bindImagePicker() {
+  document.getElementById("pickImageBtn").addEventListener("click", () => imageFileInput.click());
+  imageFileInput.addEventListener("change", () => handleImageFile(imageFileInput.files[0]));
+  imageInput.addEventListener("input", () => {
+    if (pendingImage) clearPendingImage();
+    showImagePreview(imageInput.value);
+  });
+}
+
 function bindForm() {
-  productForm.addEventListener("submit", (event) => {
+  productForm.addEventListener("submit", async (event) => {
     event.preventDefault();
     const product = readProductForm();
     const error = validateProduct(product);
@@ -255,24 +508,55 @@ function bindForm() {
       return;
     }
 
-    const existingIndex = products.findIndex((p) => p.id === product.id);
-    if (existingIndex >= 0) {
-      products[existingIndex] = product;
-      setFeedback(formFeedback, "تم تحديث المنتج في المسودة.", "success");
-    } else {
-      products.unshift(product);
-      setFeedback(formFeedback, "تمت إضافة المنتج إلى المسودة.", "success");
-    }
+    const saveBtn = document.getElementById("saveProductBtn");
+    saveBtn.disabled = true;
 
-    saveDraft();
-    renderProducts();
-    resetForm();
+    try {
+      const settings = loadGhSettings();
+
+      if (pendingImage) {
+        if (isGhReady(settings)) {
+          setFeedback(formFeedback, "جارٍ رفع الصورة إلى GitHub...");
+          product.image = await uploadPendingImage(settings, product);
+          imageInput.value = product.image;
+        } else {
+          product.image = pendingImage.dataUrl;
+          setFeedback(formFeedback, "لم تُضبط إعدادات النشر: الصورة محفوظة داخل المسودة فقط.", "error");
+        }
+        clearPendingImage();
+        showImagePreview(product.image);
+      }
+
+      const existingIndex = products.findIndex((p) => p.id === product.id);
+      if (existingIndex >= 0) {
+        products[existingIndex] = product;
+      } else {
+        products.unshift(product);
+      }
+
+      saveDraft();
+      renderProducts();
+      resetForm();
+
+      if (settings.autoPublish && isGhReady(settings)) {
+        await publishProducts();
+      } else {
+        setFeedback(formFeedback, "تم حفظ المنتج في المسودة. اضغط «نشر على GitHub» ليظهر في المتجر.", "success");
+      }
+    } catch (publishError) {
+      saveDraft();
+      renderProducts();
+      setFeedback(formFeedback, `تم الحفظ في المسودة، لكن النشر فشل: ${publishError.message || ""}`, "error");
+    } finally {
+      saveBtn.disabled = false;
+    }
   });
 
   cancelEditBtn.addEventListener("click", resetForm);
 
   document.getElementById("exportBtn").addEventListener("click", exportProductsFile);
   document.getElementById("copyBtn").addEventListener("click", copyProducts);
+  document.getElementById("publishBtn").addEventListener("click", publishProducts);
   document.getElementById("resetBtn").addEventListener("click", () => {
     const ok = confirm("سيتم حذف المسودة المحلية واستعادة المنتجات من products.js الأصلي. هل تريد المتابعة؟");
     if (!ok) return;
@@ -282,6 +566,15 @@ function bindForm() {
     renderProducts();
     setFeedback(formFeedback, "تمت استعادة المنتجات من الملف الأصلي.", "success");
   });
+}
+
+function bindGhSettings() {
+  document.getElementById("githubForm").addEventListener("submit", (event) => {
+    event.preventDefault();
+    saveGhSettings(readGhForm());
+    setFeedback(ghFeedback, "تم حفظ إعدادات النشر على هذا المتصفح.", "success");
+  });
+  document.getElementById("ghTestBtn").addEventListener("click", testGhConnection);
 }
 
 function bindAuth() {
@@ -360,12 +653,15 @@ function showApp() {
   adminApp.classList.remove("hidden");
   products = loadProducts();
   renderProducts();
+  fillGhForm();
 }
 
 function init() {
   bindAuth();
   bindForm();
   bindTableActions();
+  bindImagePicker();
+  bindGhSettings();
   bindPasswordChange();
 
   if (sessionStorage.getItem(AUTH_SESSION_KEY) === "1") {

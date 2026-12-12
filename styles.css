@@ -1048,3 +1048,10 @@ code {
 .order-status.cancelled { background: #f4e6e3; color: #a0463a; }
 .order-items { margin: 0; padding-inline-start: 1.1rem; font-size: 0.85rem; color: var(--muted); }
 .order-foot { display: flex; justify-content: space-between; font-size: 0.82rem; color: var(--muted); }
+
+/* ---------------- أماكن الإعلانات ---------------- */
+.ad-slot { margin: 1.75rem auto 0; display: flex; justify-content: center; }
+.ad-slot:empty { display: none; }
+.ad-slot img { max-width: 100%; height: auto; border-radius: var(--radius-sm); }
+.ad-native { max-width: 728px; min-height: 90px; }
+.ad-native:empty { min-height: 0; }

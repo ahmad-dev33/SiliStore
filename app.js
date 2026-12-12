@@ -200,12 +200,30 @@ function renderProducts() {
   });
 }
 
-/** تختار منتجاً وتنزل إلى نموذج الطلب. */
+/* الطلب السريع بضغطة واحدة. يضبطه setupForm. */
+let quickSend = null;
+
+/**
+ * المنتج: عميل مسجّل ومقاسه معروف → يُرسل الطلب فوراً.
+ * غير ذلك → يختار المنتج وينزل إلى نموذج الطلب.
+ */
 function chooseProduct(productId) {
   if (!productSelect || !productId) return;
+  const profile = window.SiliAccount?.profile;
+  const size = rememberedSize();
   productSelect.value = String(productId);
   productSelect.dispatchEvent(new Event("change"));
+
+  if (profile && size && quickSend) {
+    quickSend(productId, size);
+    return;
+  }
+
   document.getElementById("order")?.scrollIntoView({ behavior: "smooth", block: "start" });
+  if (profile) {
+    setFeedback("اختاري المقاس ثم اضغطي «تأكيد الطلب». بعد أول طلب يُرسل طلبك التالي بضغطة واحدة.", "");
+    document.getElementById("size")?.focus({ preventScroll: true });
+  }
 }
 
 function renderProductSelect() {
@@ -356,6 +374,25 @@ function applyAccountProfile(profile) {
 }
 
 const LAST_CONTACT_KEY = "sili_last_contact_v1";
+const LAST_SIZE_KEY = "sili_last_size_v1";
+
+/** المقاس الذي طلبه العميل آخر مرة — يسمح بالطلب بضغطة واحدة. */
+function rememberedSize() {
+  try {
+    return localStorage.getItem(LAST_SIZE_KEY) || "";
+  } catch {
+    return "";
+  }
+}
+
+function saveSize(size) {
+  if (!size) return;
+  try {
+    localStorage.setItem(LAST_SIZE_KEY, size);
+  } catch {
+    /* التخزين ممتنع */
+  }
+}
 
 /** يحفظ آخر بيانات كتبها الزائر في هذا المتصفح لملئها في المرة القادمة. */
 function saveLastContact(data) {
@@ -367,6 +404,7 @@ function saveLastContact(data) {
   } catch {
     /* التخزين ممتلئ أو معطّل */
   }
+  saveSize(data.size);
 }
 
 function applyLastContact() {
@@ -393,7 +431,7 @@ function updateOrderAccountBar(profile) {
   const registerBtn = document.getElementById("orderRegisterBtn");
   if (!text) return;
   if (profile) {
-    text.innerHTML = `مرحباً <strong>${escapeHtml(profile.name || "عميلتنا")}</strong> — بياناتك محفوظة، والنموذج مملوء تلقائياً.`;
+    text.innerHTML = `مرحباً <strong>${escapeHtml(profile.name || "عميلتنا")}</strong> — بياناتك محفوظة. اضغطي «اطلبي الآن» على أي منتج ليُرسل طلبك بضغطة واحدة.`;
     if (loginBtn) loginBtn.textContent = "حسابي";
     registerBtn?.classList.add("hidden");
   } else {
@@ -555,6 +593,54 @@ function setupForm() {
     successBox.scrollIntoView({ behavior: "smooth", block: "center" });
   }
 
+  /** يرسل طلباً كاملاً إلى الخادم ويعرض النتيجة. يعيد true عند النجاح. */
+  async function sendOrder(data) {
+    window.SiliAccount?.rememberContact(data);
+    saveLastContact(data);
+    if (successBox) successBox.classList.add("hidden");
+
+    if (!window.SiliApi || !window.SiliApi.enabled) {
+      window.open(getWhatsAppUrl(buildOrderMessage(data)), "_blank", "noopener");
+      setFeedback("الخادم غير مربوط الآن، فتحنا واتساب برسالة طلبك.", "");
+      return false;
+    }
+
+    // نفتح نافذة واتساب الآن (داخل ضغطة الزر) كي لا يمنعها المتصفح.
+    const waWindow = window.open("", "_blank");
+    const order = await submitToSite(data);
+    if (!order) {
+      if (waWindow) waWindow.close();
+      return false;
+    }
+    showSuccess(order, data, waWindow);
+    setFeedback("");
+    window.SiliAccount?.refresh();
+    return true;
+  }
+
+  /** طلب بضغطة واحدة لعميل مسجّل: يملأ النموذج من حسابه ومقاسه المحفوظ ثم يرسل. */
+  quickSend = async (productId, size) => {
+    productSelect.value = String(productId);
+    productSelect.dispatchEvent(new Event("change"));
+    const sizeSelect = document.getElementById("size");
+    if (sizeSelect) sizeSelect.value = size;
+    applyAccountProfile(window.SiliAccount?.profile);
+    const data = readForm();
+    const error = validateForm(data);
+    if (error) {
+      setFeedback(error, "error");
+      return false;
+    }
+    const ok = await sendOrder(data);
+    if (ok) {
+      orderForm.reset();
+      resetMap();
+      applyAccountProfile(window.SiliAccount?.profile);
+      applyLastContact();
+    }
+    return ok;
+  };
+
   orderForm.addEventListener("submit", async (event) => {
     event.preventDefault();
     const data = readForm();
@@ -563,28 +649,12 @@ function setupForm() {
       setFeedback(error, "error");
       return;
     }
-    window.SiliAccount?.rememberContact(data);
-    saveLastContact(data);
-    if (successBox) successBox.classList.add("hidden");
-
-    if (!window.SiliApi || !window.SiliApi.enabled) {
-      window.open(getWhatsAppUrl(buildOrderMessage(data)), "_blank", "noopener");
-      setFeedback("الخادم غير مربوط الآن، فتحنا واتساب برسالة طلبك.", "");
-      return;
-    }
-
-    // نفتح نافذة واتساب الآن (داخل ضغطة الزر) كي لا يمنعها المتصفح.
-    const waWindow = window.open("", "_blank");
-    const order = await submitToSite(data);
-    if (!order) {
-      if (waWindow) waWindow.close();
-      return;
-    }
-    showSuccess(order, data, waWindow);
+    const ok = await sendOrder(data);
+    if (!ok) return;
     orderForm.reset();
     resetMap();
-    setFeedback("");
-    window.SiliAccount?.refresh();
+    applyAccountProfile(window.SiliAccount?.profile);
+    applyLastContact();
   });
 }
 

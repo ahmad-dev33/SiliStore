@@ -1083,3 +1083,17 @@ code {
 }
 .order-success-card strong { color: var(--primary-deep, #6e4637); font-size: 1.05rem; }
 .order-success-card .account-note { margin: 0; }
+
+/* ---------------- شريط الحساب أعلى نموذج الطلب ---------------- */
+.order-account {
+  display: grid;
+  gap: 0.55rem;
+  padding: 0.85rem 1rem;
+  margin-bottom: 0.25rem;
+  border-radius: var(--radius-sm, 12px);
+  border: 1px dashed #d9c6b8;
+  background: #fbf6f1;
+}
+.order-account-text { margin: 0; font-size: 0.92rem; color: #6b584c; }
+.order-account-text strong { color: var(--primary-deep, #6e4637); }
+.order-account .form-actions { gap: 0.5rem; }

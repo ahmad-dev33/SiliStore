@@ -344,3 +344,14 @@ code {
   font-size: 0.72rem;
   font-weight: 700;
 }
+
+/* ---------------- الطلبات ---------------- */
+.order-stats { margin: 1rem 0; }
+.stats.order-stats { grid-template-columns: repeat(auto-fit, minmax(160px, 1fr)); margin: 1rem 0; }
+.orders-table td { vertical-align: top; }
+.order-phone, .order-address { display: block; font-size: 0.82rem; color: var(--muted); }
+.order-items-cell { font-size: 0.82rem; line-height: 1.7; max-width: 260px; }
+.order-date { font-size: 0.82rem; color: var(--muted); white-space: nowrap; }
+.order-status.pending { background: #fbeee0; color: #9a6a24; }
+.order-status.delivered { background: #e8f1e6; color: #2f6b4f; }
+.order-status.cancelled { background: #f4e6e3; color: #a0463a; }

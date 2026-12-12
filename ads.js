@@ -1,15 +1,16 @@
 /**
- * إعلانات جانبية.
- * 1) أنشئ حساب ناشر عند مزود إعلانات (مثال: Adsterra) وأضف موقعك.
- * 2) أنشئ وحدة إعلان مقاس 160x600.
- * 3) الصق كود الإعلان داخل علامتي الاقتباس في left و right.
- * 4) اجعل enabled = true.
- * اترك المكان فارغاً إذا لم يكن هناك إعلان، ولن يظهر شيء.
+ * إعلانات الموقع — ثلاثة أماكن جاهزة:
+ *   left / right : شريط جانبي 160x600 (على الكمبيوتر فقط، بعيد عن المحتوى والأزرار)
+ *   native       : إعلان أسفل شبكة المنتجات (يظهر على الجوال والكمبيوتر)
+ *
+ * الصق كود المزوّد (Adsterra وغيره) كما هو داخل علامتي الاقتباس، ثم اجعل enabled = true.
+ * المكان الفارغ لا يظهر.
  */
 window.ADS_CONFIG = {
   enabled: false,
   left: "",
   right: "",
+  native: "",
 };
 
 (function () {
@@ -40,4 +41,5 @@ window.ADS_CONFIG = {
   if (!config.enabled) return;
   fill("adRailLeft", config.left);
   fill("adRailRight", config.right);
+  fill("adNative", config.native);
 })();

@@ -1,8 +1,14 @@
 /**
  * ملف المنتجات — هذا هو المصدر الأساسي لمنتجات المتجر.
  * تم تصديره من لوحة التحكم /admin
- * تاريخ التصدير: ١٢‏/١٢‏/٢٠٢٦، ٣:٢٤:٥٤ م
+ * تاريخ التصدير: ١٢‏/١٢‏/٢٠٢٦، ١١:٠٨:٥٤ م
  */
+window.STORE_SECTIONS = [
+  "مشدات",
+  "أجهزة",
+  "منتجات أخرى"
+];
+
 window.STORE_PRODUCTS = [
   {
     "id": "es-1081",
@@ -28,12 +34,16 @@ window.STORE_PRODUCTS = [
   },
   {
     "id": "E2",
-    "code": "E2",
-    "category": "المجموعة E - مشدات رجالية",
-    "name": "سترة ضاغطة للصدر والبطن",
+    "code": "B1",
+    "category": "المجموعة D - مشدات نسائية",
+    "section": "مشدات",
+    "tags": [
+      "نسائي"
+    ],
+    "name": "مشد البطن بعد الولادة",
     "price": 3250,
+    "badge": "نسائي",
     "image": "Gemini_Generated_Image_25sb3325sb3325sb.jpg",
-    "badge": "رجالي",
     "description": "مشد علوي أطول يغطي منطقة الصدر والبطن معاً لتوفير ضغط متساوٍ للجذع بالكامل. Wider Vest.",
     "available": true
   },
@@ -63,11 +73,15 @@ window.STORE_PRODUCTS = [
     "id": "G2",
     "code": "G2",
     "category": "المجموعة G - مشدات نسائية طويلة",
-    "name": "مشد الجسم الكامل للنساء",
+    "section": "مشدات",
+    "tags": [
+      "نسائي"
+    ],
+    "name": "مشد الجسم فوق الركبة للنساء",
     "price": 4100,
-    "image": "Gemini_Generated_Image_vh0fnxvh0fnxvh0f.jpg",
     "badge": "نسائي",
-    "description": "مشد طويل يغطي الجسم من الصدر وحتى الكاحل (أسفل الساق) لتوفير دعم شامل بعد عمليات شفط الدهون. Female Full Body.",
+    "image": "Gemini_Generated_Image_vh0fnxvh0fnxvh0f.jpg",
+    "description": "مشد طويل يغطي الجسم من الصدر وحتى الركبة لتوفير دعم شامل بعد عمليات شفط الدهون .",
     "available": true
   },
   {
@@ -129,11 +143,15 @@ window.STORE_PRODUCTS = [
     "id": "K3",
     "code": "K3",
     "category": "المجموعة K - مشدات الأرداف وتعبئة الدهون",
-    "name": "مشد فوق الركبة مع حمالات لتعبئة الدهون",
+    "section": "مشدات",
+    "tags": [
+      "نسائي"
+    ],
+    "name": "مشد فوق الركبة ظهر عالي",
     "price": 3700,
-    "image": "Gemini_Generated_Image_10uisp10uisp10ui.jpg",
     "badge": "تعبئة دهون",
-    "description": "مشد لتعبئة الدهون يصل إلى فوق الركبة ومزود بحمالات أكتاف لضمان ثباته وعدم انزلاقه.",
+    "image": "Gemini_Generated_Image_10uisp10uisp10ui.jpg",
+    "description": "مشد لتعبئة الدهون يصل إلى فوق الركبة ومزود بحمالات أكتاف لضمان ثباته وعدم انزلاقهمع ضغط منطقة الظهر.",
     "available": true
   },
   {
@@ -184,10 +202,14 @@ window.STORE_PRODUCTS = [
     "id": "A1",
     "code": "A1",
     "category": "المجموعة A - مشدات الصدر والجسم العلوي",
+    "section": "مشدات",
+    "tags": [
+      "نسائي"
+    ],
     "name": "حمالة صدر ما بعد الجراحة",
     "price": 2600,
-    "image": "A1 coset.jpg",
     "badge": "صدر",
+    "image": "A1 coset.jpg",
     "description": "حمالة صدر طبية مزودة بإغلاق أمامي لسهولة الارتداء بعد عمليات تجميل أو تكبير/تصغير الثدي. Post Surgical Bra.",
     "available": true
   },
@@ -195,10 +217,14 @@ window.STORE_PRODUCTS = [
     "id": "A1+",
     "code": "A1+",
     "category": "المجموعة A - مشدات الصدر والجسم العلوي",
+    "section": "مشدات",
+    "tags": [
+      "نسائي"
+    ],
     "name": "مثبت حشوات الثدي",
-    "price": 100,
-    "image": "Gemini_Generated_Image_10uisp10uisp10ui.jpg",
+    "price": 3000,
     "badge": "صدر",
+    "image": "Gemini_Generated_Image_10uisp10uisp10ui.jpg",
     "description": "حمالة صدر طبية مزودة بحزام علوي إضافي لتثبيت الحشوات ومنع تحركها بعد الجراحة. Breast Implant Stabilizer.",
     "available": true
   },

@@ -71,8 +71,18 @@ function setFeedback(message, type = "") {
   formFeedback.className = `form-feedback ${type}`.trim();
 }
 
+function sectionOf(product) {
+  return product.section || "مشدات";
+}
+
 function getCategories() {
-  return ["all", ...new Set(PRODUCTS.map((p) => p.category).filter(Boolean))];
+  const fromData = Array.isArray(window.STORE_SECTIONS) ? window.STORE_SECTIONS : [];
+  const used = PRODUCTS.map(sectionOf).filter(Boolean);
+  const list = [...fromData];
+  used.forEach((s) => {
+    if (!list.includes(s)) list.push(s);
+  });
+  return ["all", ...list];
 }
 
 function renderCategoryFilters() {
@@ -107,10 +117,19 @@ function escapeAttr(value) {
 }
 
 function renderProducts() {
-  const visible = activeCategory === "all" ? PRODUCTS : PRODUCTS.filter((p) => p.category === activeCategory);
+  const visible = activeCategory === "all" ? PRODUCTS : PRODUCTS.filter((p) => sectionOf(p) === activeCategory);
+  if (!visible.length) {
+    productsGrid.innerHTML = '<p class="grid-empty">لا توجد منتجات في هذا القسم حالياً.</p>';
+    return;
+  }
   productsGrid.innerHTML = visible.map((product) => {
     const code = product.code ? `<span class="product-code">${escapeHtml(product.code)}</span>` : "";
     const badge = product.badge ? `<span class="product-badge">${escapeHtml(product.badge)}</span>` : "";
+    const tags = (Array.isArray(product.tags) ? product.tags : String(product.tags || "").split(/[،,]/))
+      .map((t) => String(t).trim())
+      .filter(Boolean)
+      .map((t) => `<span class="product-tag">${escapeHtml(t)}</span>`)
+      .join("");
     return `
     <article class="product-card">
       <div class="product-media">
@@ -123,6 +142,7 @@ function renderProducts() {
           <h3>${escapeHtml(product.name)}</h3>
         </div>
         <p>${escapeHtml(product.description)}</p>
+        ${tags ? `<div class="product-tags">${tags}</div>` : ""}
         <div class="product-meta">
           <div class="price">${formatPrice(product.price)}</div>
         </div>
@@ -246,6 +266,7 @@ async function submitToSite(data) {
 
     if (!response.ok) throw new Error("Request failed");
 
+    window.SiliAccount?.rememberContact(data);
     orderForm.reset();
     setFeedback("تم إرسال طلبك بنجاح عبر الموقع. سنتواصل معك قريباً.", "success");
   } catch {
@@ -254,6 +275,21 @@ async function submitToSite(data) {
     siteSubmitBtn.disabled = false;
     siteSubmitBtn.textContent = "إرسال عبر الموقع";
   }
+}
+
+function applyAccountProfile(profile) {
+  if (!profile) return;
+  const nameInput = document.getElementById("name");
+  const phoneInput = document.getElementById("phone");
+  const addressInput = document.getElementById("address");
+  if (profile.name && nameInput && !nameInput.value) nameInput.value = profile.name;
+  if (profile.phone && phoneInput && !phoneInput.value) phoneInput.value = profile.phone;
+  if (profile.address && addressInput && !addressInput.value) addressInput.value = profile.address;
+}
+
+function setupAccountPrefill() {
+  window.addEventListener("sili-account-change", (event) => applyAccountProfile(event.detail));
+  if (window.SiliAccount && window.SiliAccount.profile) applyAccountProfile(window.SiliAccount.profile);
 }
 
 function setupForm() {
@@ -301,6 +337,7 @@ function setupForm() {
       return;
     }
     const message = buildOrderMessage(data);
+    window.SiliAccount?.rememberContact(data);
     window.open(getWhatsAppUrl(message), "_blank", "noopener");
     setFeedback("تم فتح واتساب مع تفاصيل طلبك. راجعي الرسالة ثم اضغطي إرسال.", "success");
   });
@@ -342,6 +379,7 @@ function init() {
   setupWhatsAppLinks();
   setupMenu();
   setupForm();
+  setupAccountPrefill();
 }
 
 init();

@@ -31,6 +31,9 @@
   <div class="bg-orb orb-1" aria-hidden="true"></div>
   <div class="bg-orb orb-2" aria-hidden="true"></div>
 
+  <aside class="ad-rail ad-rail-left" id="adRailLeft" aria-label="مساحة إعلانية"></aside>
+  <aside class="ad-rail ad-rail-right" id="adRailRight" aria-label="مساحة إعلانية"></aside>
+
   <header class="site-header" id="top">
     <nav class="nav container">
       <a class="brand" href="#top" aria-label="الصفحة الرئيسية">
@@ -51,6 +54,8 @@
         <a href="#order">اطلبي الآن</a>
         <a href="#contact">تواصل</a>
       </div>
+
+      <button class="account-btn" id="accountBtn" type="button">حسابي</button>
     </nav>
   </header>
 
@@ -109,6 +114,17 @@
 
         <div class="category-filters" id="categoryFilters" aria-label="تصفية حسب الفئة"></div>
         <div class="products-grid" id="productsGrid" aria-live="polite"></div>
+      </div>
+    </section>
+
+    <section class="section section-soft hidden" id="memberOffers">
+      <div class="container">
+        <div class="section-head">
+          <p class="eyebrow">للأعضاء</p>
+          <h2>عروض خاصة لك</h2>
+          <p>تظهر هذه العروض لأصحاب الحسابات المسجلين في المتجر.</p>
+        </div>
+        <div class="offers-grid" id="offersList"></div>
       </div>
     </section>
 
@@ -271,6 +287,65 @@
     </div>
   </footer>
 
+  <dialog class="account-modal" id="accountModal">
+    <div class="account-card">
+      <button class="account-close" id="accountClose" type="button" aria-label="إغلاق">×</button>
+      <h3 id="accountTitle">حسابي</h3>
+
+      <div class="account-signed hidden" id="accountSigned">
+        <p class="account-hello">مرحباً <strong id="accountName"></strong></p>
+        <p class="account-note">بياناتك محفوظة، ولن تحتاج لكتابتها في كل طلب.</p>
+        <div class="account-actions">
+          <button class="btn btn-ghost btn-sm" id="accountLogout" type="button">تسجيل خروج</button>
+          <button class="btn btn-ghost btn-sm" id="accountOffers" type="button">عرض العروض</button>
+        </div>
+      </div>
+
+      <div id="accountGuest">
+        <div class="account-tabs">
+          <button type="button" class="tab-btn active" data-tab="login">دخول</button>
+          <button type="button" class="tab-btn" data-tab="register">حساب جديد</button>
+        </div>
+
+        <form class="account-form" id="accountLoginForm" data-panel="login">
+          <label class="field">
+            <span>رقم الجوال</span>
+            <input type="tel" id="loginPhone" autocomplete="tel" required>
+          </label>
+          <label class="field">
+            <span>كلمة المرور</span>
+            <input type="password" id="loginPassword" autocomplete="current-password" required>
+          </label>
+          <p class="form-feedback" id="loginMsg" role="status" aria-live="polite"></p>
+          <button class="btn btn-primary btn-block" type="submit">دخول</button>
+        </form>
+
+        <form class="account-form hidden" id="accountRegisterForm" data-panel="register">
+          <label class="field">
+            <span>الاسم</span>
+            <input type="text" id="regName" autocomplete="name" required>
+          </label>
+          <label class="field">
+            <span>رقم الجوال</span>
+            <input type="tel" id="regPhone" autocomplete="tel" required>
+          </label>
+          <label class="field">
+            <span>المدينة / العنوان</span>
+            <input type="text" id="regAddress" autocomplete="street-address">
+          </label>
+          <label class="field">
+            <span>كلمة المرور <small>(4 أحرف أو أكثر)</small></span>
+            <input type="password" id="regPassword" autocomplete="new-password" required minlength="4">
+          </label>
+          <p class="form-feedback" id="regMsg" role="status" aria-live="polite"></p>
+          <button class="btn btn-primary btn-block" type="submit">إنشاء الحساب</button>
+        </form>
+
+        <p class="account-note">الحساب محفوظ في هذا المتصفح فقط، ولا تُرسل بياناتك إلى أي مكان.</p>
+      </div>
+    </div>
+  </dialog>
+
   <a class="whatsapp-float" id="whatsappFloat" href="#" target="_blank" rel="noopener" aria-label="تواصل عبر واتساب">
     <svg viewBox="0 0 32 32" aria-hidden="true" focusable="false"><path fill="currentColor" d="M19.11 17.53c-.27-.14-1.6-.79-1.84-.88-.25-.09-.43-.14-.61.14-.18.27-.7.88-.86 1.06-.16.18-.32.2-.59.07-.27-.14-1.14-.42-2.18-1.35-.81-.72-1.35-1.61-1.51-1.88-.16-.27-.02-.42.12-.56.12-.12.27-.32.41-.48.14-.16.18-.27.27-.45.09-.18.05-.34-.02-.48-.07-.14-.61-1.48-.84-2.02-.22-.53-.45-.46-.61-.47l-.52-.01c-.18 0-.48.07-.73.34-.25.27-.96.94-.96 2.29 0 1.35.99 2.66 1.13 2.84.14.18 1.94 2.96 4.7 4.15.66.28 1.17.45 1.57.58.66.21 1.26.18 1.74.11.53-.08 1.6-.65 1.83-1.28.23-.63.23-1.17.16-1.28-.07-.11-.25-.18-.52-.32zM16.03 5.33c-5.86 0-10.63 4.77-10.63 10.63 0 1.87.49 3.7 1.42 5.31l-1.51 5.52 5.65-1.48a10.58 10.58 0 0 0 5.07 1.29h.01c5.86 0 10.63-4.77 10.63-10.64 0-2.84-1.1-5.51-3.11-7.52a10.56 10.56 0 0 0-7.53-3.11zm0 19.35h-.01a8.8 8.8 0 0 1-4.49-1.23l-.32-.19-3.35.88.89-3.27-.21-.34a8.78 8.78 0 0 1-1.35-4.67c0-4.86 3.96-8.82 8.83-8.82 2.36 0 4.57.92 6.24 2.59a8.76 8.76 0 0 1 2.58 6.24c0 4.86-3.96 8.81-8.81 8.81z"/></svg>
   </a>
@@ -280,6 +355,8 @@
     // document.write يضمن أن products.js يُنفّذ قبل app.js.
     document.write('<script src="products.js?v=' + Date.now() + '"><\/script>');
   </script>
+  <script src="ads.js"></script>
+  <script src="account.js"></script>
   <script src="app.js"></script>
 </body>
 </html>

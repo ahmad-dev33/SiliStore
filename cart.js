@@ -226,7 +226,11 @@ async function submitCart(event) {
     );
     window.SiliAccount?.refresh();
   } catch (error) {
-    setCartMessage(error.message, "error");
+    const raw = String(error && error.message ? error.message : "");
+    const message = /fetch|network|load failed/i.test(raw)
+      ? "تعذر الوصول إلى الخادم. تحقق من الإنترنت، أو أوقف مانع الإعلانات لهذا الموقع."
+      : raw || "تعذر إرسال الطلب.";
+    setCartMessage(message, "error");
   } finally {
     busy = false;
     if (cartSubmit) {

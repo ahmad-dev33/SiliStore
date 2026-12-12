@@ -57,6 +57,7 @@ function buildOrderMessage(data) {
   const lines = [
     `مرحباً، أرغب في طلب من متجر ${STORE.name}:`,
     "",
+    ...(data.order ? [`رقم الطلب: ${data.order}`] : []),
     `الاسم: ${data.name}`,
     `رقم الجوال: ${data.phone}`,
     `المنتج: ${data.product}`,
@@ -173,7 +174,7 @@ function renderProducts() {
           <div class="price">${formatPrice(product.price)}</div>
         </div>
         <div class="product-actions">
-          <button class="btn btn-primary btn-sm add-to-cart" data-product-id="${escapeAttr(product.id)}">أضيفي للسلة</button>
+          <button class="btn btn-primary btn-sm choose-product" data-product-id="${escapeAttr(product.id)}">اطلبي الآن</button>
           <a class="btn btn-ghost btn-sm" href="${getWhatsAppUrl(inquiryMessage)}" target="_blank" rel="noopener">استفسار</a>
         </div>
       </div>
@@ -181,24 +182,30 @@ function renderProducts() {
   `;
   }).join("");
 
-  document.querySelectorAll(".add-to-cart").forEach((button) => {
-    button.addEventListener("click", () => {
-      if (window.SiliCart) window.SiliCart.add(button.dataset.productId);
-    });
+  document.querySelectorAll(".choose-product").forEach((button) => {
+    button.addEventListener("click", () => chooseProduct(button.dataset.productId));
   });
 
-  // الضغط على صورة المنتج أو اسمه يضيفه للسلة ويكمل بياناته.
+  // الضغط على صورة المنتج أو اسمه ينقلك إلى نموذج الطلب مع اختيار المنتج.
   document.querySelectorAll(".product-card").forEach((card) => {
-    const add = () => window.SiliCart && window.SiliCart.add(card.dataset.productId);
-    card.querySelector(".product-media")?.addEventListener("click", add);
-    card.querySelector(".product-title-row h3")?.addEventListener("click", add);
+    const choose = () => chooseProduct(card.dataset.productId);
+    card.querySelector(".product-media")?.addEventListener("click", choose);
+    card.querySelector(".product-title-row h3")?.addEventListener("click", choose);
     card.querySelector(".product-media")?.addEventListener("keydown", (event) => {
       if (event.key === "Enter" || event.key === " ") {
         event.preventDefault();
-        add();
+        choose();
       }
     });
   });
+}
+
+/** تختار منتجاً وتنزل إلى نموذج الطلب. */
+function chooseProduct(productId) {
+  if (!productSelect || !productId) return;
+  productSelect.value = String(productId);
+  productSelect.dispatchEvent(new Event("change"));
+  document.getElementById("order")?.scrollIntoView({ behavior: "smooth", block: "start" });
 }
 
 function renderProductSelect() {
@@ -223,6 +230,7 @@ function readForm() {
     productId: String(formData.get("product") || "").trim(),
     product: productLabel,
     size: String(formData.get("size") || "").trim(),
+    email: String(formData.get("email") || "").trim(),
     address: String(formData.get("address") || "").trim(),
     location: String(formData.get("location") || document.getElementById("location")?.value || "").trim(),
     notes: String(formData.get("notes") || "").trim(),
@@ -278,48 +286,65 @@ function setupMenu() {
 }
 
 async function submitToSite(data) {
-  if (!STORE.formEndpoint) {
-    setFeedback("استقبال الطلبات عبر الموقع غير مفعّل حالياً. أضف رابط Formspree في app.js أو استخدم واتساب.", "error");
-    return;
-  }
-
+  const product = PRODUCTS.find((p) => p.id === data.productId);
   siteSubmitBtn.disabled = true;
-  siteSubmitBtn.textContent = "جارٍ الإرسال...";
-  setFeedback("جارٍ إرسال الطلب...", "");
+  siteSubmitBtn.textContent = "جارٍ الإرسال…";
+  setFeedback("جارٍ إرسال الطلب…", "");
 
   try {
-    const response = await fetch(STORE.formEndpoint, {
-      method: "POST",
-      headers: {
-        "Content-Type": "application/json",
-        Accept: "application/json",
-      },
-      body: JSON.stringify({
-        name: data.name,
-        phone: data.phone,
-        product: data.product,
-        size: data.size,
-        address: data.address,
-        location: data.location,
-        notes: data.notes,
-        gift: data.hasGift ? `${STORE.freeGift.name} مجاناً` : "",
-        source: window.location.href,
-      }),
+    const result = await window.SiliApi.createOrder({
+      name: data.name,
+      phone: data.phone,
+      email: data.email,
+      address: data.address,
+      location: data.location,
+      note: data.notes,
+      items: [
+        {
+          id: data.productId,
+          code: product ? product.code || "" : "",
+          name: product ? product.name : data.product,
+          size: data.size,
+          qty: 1,
+          price: Number(product ? product.price || 0 : 0),
+        },
+      ],
     });
 
-    if (!response.ok) throw new Error("Request failed");
+    // نسخة إلى بريد المتجر عبر Formspree. لا تعطّل الطلب إذا فشلت.
+    if (STORE.formEndpoint) {
+      fetch(STORE.formEndpoint, {
+        method: "POST",
+        headers: { "Content-Type": "application/json", Accept: "application/json" },
+        body: JSON.stringify({
+          name: data.name,
+          phone: data.phone,
+          email: data.email,
+          product: data.product,
+          size: data.size,
+          address: data.address,
+          location: data.location,
+          notes: data.notes,
+          order: result.order ? result.order.number : "",
+          gift: data.hasGift ? `${STORE.freeGift.name} مجاناً` : "",
+          source: window.location.href,
+        }),
+      }).catch(() => {});
+    }
 
-    window.SiliAccount?.rememberContact(data);
-    orderForm.reset();
-    setFeedback("تم إرسال طلبك بنجاح عبر الموقع. سنتواصل معك قريباً.", "success");
-  } catch {
-    setFeedback("تعذر إرسال الطلب عبر الموقع حالياً. يمكنك إرساله عبر واتساب.", "error");
+    return result.order;
+  } catch (error) {
+    const raw = String(error && error.message ? error.message : "");
+    const message = /fetch|network|load failed/i.test(raw)
+      ? "تعذر الوصول إلى الخادم. تحقق من الإنترنت أو أوقف مانع الإعلانات لهذا الموقع."
+      : raw || "تعذر إرسال الطلب.";
+    setFeedback(message, "error");
+    return null;
   } finally {
     siteSubmitBtn.disabled = false;
-    siteSubmitBtn.textContent = "إرسال عبر الموقع";
+    siteSubmitBtn.textContent = "أرسل الطلب";
   }
 }
-
 function applyAccountProfile(profile) {
   if (!profile) return;
   const nameInput = document.getElementById("name");
@@ -337,9 +362,12 @@ function setupAccountPrefill() {
 
 function setupForm() {
   const locateBtn = document.getElementById("locateBtn");
+  const clearMapBtn = document.getElementById("clearMapBtn");
   const locationInput = document.getElementById("location");
   const locationStatus = document.getElementById("locationStatus");
   const formOffer = document.getElementById("formOffer");
+  const successBox = document.getElementById("orderSuccess");
+  const whatsappBtn = document.getElementById("whatsappSubmit");
 
   const updateGiftNote = () => {
     if (!formOffer) return;
@@ -361,38 +389,109 @@ function setupForm() {
   productSelect?.addEventListener("change", updateGiftNote);
   updateGiftNote();
 
+  /* ---------- الخريطة: اختيار موقع التوصيل ---------- */
+  const MAP_START = [33.5138, 36.2765]; // دمشق
+  let map = null;
+  let marker = null;
+
+  function setLocation(lat, lng) {
+    const url = `https://www.google.com/maps?q=${lat.toFixed(6)},${lng.toFixed(6)}`;
+    if (locationInput) {
+      locationInput.value = url;
+      locationInput.readOnly = false;
+    }
+    if (locationStatus) {
+      locationStatus.textContent = `تم تحديد الموقع: ${lat.toFixed(5)}, ${lng.toFixed(5)} — اسحب العلامة لتصحيح المكان.`;
+    }
+  }
+
+  function dropMarker(lat, lng, focus) {
+    if (!map || !window.L) return;
+    if (marker) marker.setLatLng([lat, lng]);
+    else {
+      marker = window.L.marker([lat, lng], { draggable: true }).addTo(map);
+      marker.on("dragend", () => {
+        const point = marker.getLatLng();
+        setLocation(point.lat, point.lng);
+      });
+    }
+    if (focus) map.setView([lat, lng], 15);
+    setLocation(lat, lng);
+  }
+
+  function initMap() {
+    const box = document.getElementById("deliveryMap");
+    if (!box || !window.L || map) return;
+    map = window.L.map(box, { scrollWheelZoom: false }).setView(MAP_START, 12);
+    window.L
+      .tileLayer("https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png", {
+        maxZoom: 19,
+        attribution: "© OpenStreetMap",
+      })
+      .addTo(map);
+    map.on("click", (event) => dropMarker(event.latlng.lat, event.latlng.lng));
+  }
+  initMap();
+
+  function resetMap() {
+    if (marker && map) {
+      map.removeLayer(marker);
+      marker = null;
+    }
+    if (locationInput) locationInput.value = "";
+    if (locationStatus) locationStatus.textContent = "اضغط على الخريطة لتحديد مكان التوصيل.";
+    if (map) map.setView(MAP_START, 12);
+  }
+
   locateBtn?.addEventListener("click", () => {
     if (!navigator.geolocation) {
-      if (locationStatus) locationStatus.textContent = "المتصفح لا يدعم تحديد الموقع. يمكنك لصق رابط الخريطة يدوياً.";
-      locationInput?.removeAttribute("readonly");
+      if (locationStatus) locationStatus.textContent = "المتصفح لا يدعم تحديد الموقع. اضغط على الخريطة بدلاً من ذلك.";
       return;
     }
     locateBtn.disabled = true;
-    locateBtn.textContent = "جارٍ التحديد...";
-    if (locationStatus) locationStatus.textContent = "جارٍ الحصول على موقعك...";
+    locateBtn.textContent = "جارٍ التحديد…";
+    if (locationStatus) locationStatus.textContent = "جارٍ الحصول على موقعك…";
     navigator.geolocation.getCurrentPosition(
       (pos) => {
-        const { latitude, longitude } = pos.coords;
-        const url = `https://maps.google.com/?q=${latitude},${longitude}`;
-        if (locationInput) {
-          locationInput.value = url;
-          locationInput.readOnly = false;
-        }
-        if (locationStatus) locationStatus.textContent = "تم تحديد موقعك وإضافته للطلب.";
+        dropMarker(pos.coords.latitude, pos.coords.longitude, true);
         locateBtn.disabled = false;
-        locateBtn.textContent = "تحديث الموقع";
+        locateBtn.textContent = "موقعي الحالي";
       },
       () => {
-        if (locationStatus) locationStatus.textContent = "تعذر تحديد الموقع. تأكد من السماح بالموقع أو الصق رابط الخريطة يدوياً.";
-        if (locationInput) locationInput.readOnly = false;
+        if (locationStatus) locationStatus.textContent = "تعذر تحديد موقعك. اسمح بالموقع أو اضغط على الخريطة.";
         locateBtn.disabled = false;
-        locateBtn.textContent = "تحديد موقعي";
+        locateBtn.textContent = "موقعي الحالي";
       },
-      { enableHighAccuracy: true, timeout: 10000 }
+      { enableHighAccuracy: true, timeout: 10000 },
     );
   });
 
-  orderForm.addEventListener("submit", (event) => {
+  clearMapBtn?.addEventListener("click", resetMap);
+
+  function showSuccess(order, data) {
+    if (!successBox) return;
+    const details = buildOrderMessage({ ...data, order: order.number });
+    const whatsappUrl = getWhatsAppUrl(details);
+    const mailLink = data.email
+      ? `<a class="btn btn-ghost" href="mailto:${encodeURIComponent(data.email)}?subject=${encodeURIComponent(
+          `تأكيد طلب ${order.number} — ${STORE.name}`,
+        )}&body=${encodeURIComponent(details)}">إرسال نسخة إلى بريدي</a>`
+      : "";
+    successBox.innerHTML = `
+      <div class="order-success-card">
+        <strong>تم استلام طلبك ${escapeHtml(order.number)}</strong>
+        <p>حالته الآن «بالطريق إليك». سيتواصل معك المتجر على الرقم ${escapeHtml(data.phone)}.</p>
+        <div class="form-actions">
+          <a class="btn btn-primary" href="${whatsappUrl}" target="_blank" rel="noopener">تأكيد الطلب على واتساب</a>
+          ${mailLink}
+        </div>
+        <p class="account-note">أُرسلت نسخة من الطلب إلى بريد المتجر. الدفع عند التسليم.</p>
+      </div>`;
+    successBox.classList.remove("hidden");
+    successBox.scrollIntoView({ behavior: "smooth", block: "center" });
+  }
+
+  orderForm.addEventListener("submit", async (event) => {
     event.preventDefault();
     const data = readForm();
     const error = validateForm(data);
@@ -400,20 +499,34 @@ function setupForm() {
       setFeedback(error, "error");
       return;
     }
-    const message = buildOrderMessage(data);
     window.SiliAccount?.rememberContact(data);
-    window.open(getWhatsAppUrl(message), "_blank", "noopener");
-    setFeedback("تم فتح واتساب مع تفاصيل طلبك. راجعي الرسالة ثم اضغطي إرسال.", "success");
+    if (successBox) successBox.classList.add("hidden");
+
+    if (!window.SiliApi || !window.SiliApi.enabled) {
+      window.open(getWhatsAppUrl(buildOrderMessage(data)), "_blank", "noopener");
+      setFeedback("الخادم غير مربوط الآن، فتحنا واتساب برسالة طلبك.", "");
+      return;
+    }
+
+    const order = await submitToSite(data);
+    if (!order) return;
+    showSuccess(order, data);
+    orderForm.reset();
+    resetMap();
+    setFeedback("");
+    window.SiliAccount?.refresh();
   });
 
-  siteSubmitBtn.addEventListener("click", async () => {
+  whatsappBtn?.addEventListener("click", () => {
     const data = readForm();
     const error = validateForm(data);
     if (error) {
       setFeedback(error, "error");
       return;
     }
-    await submitToSite(data);
+    window.SiliAccount?.rememberContact(data);
+    window.open(getWhatsAppUrl(buildOrderMessage(data)), "_blank", "noopener");
+    setFeedback("فتحنا واتساب مع تفاصيل طلبك. راجع الرسالة ثم اضغط إرسال.", "success");
   });
 }
 

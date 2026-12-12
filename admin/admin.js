@@ -3,6 +3,7 @@ const AUTH_SESSION_KEY = "corset_admin_auth";
 const HASH_STORAGE_KEY = "corset_admin_hash";
 const DRAFT_STORAGE_KEY = "corset_admin_products_draft";
 const GH_SETTINGS_KEY = "corset_gh_settings_v1";
+const STALE_KEY = "corset_pending_publish_v1";
 
 const loginScreen = document.getElementById("loginScreen");
 const adminApp = document.getElementById("adminApp");
@@ -26,8 +27,11 @@ const imageFileInput = document.getElementById("imageFile");
 const imagePreview = document.getElementById("imagePreview");
 const imageHint = document.getElementById("imageHint");
 const ghFeedback = document.getElementById("ghFeedback");
+const toast = document.getElementById("toast");
+const publishBanner = document.getElementById("publishBanner");
 
 let products = [];
+let toastTimer = null;
 let pendingImage = null; // { dataUrl, base64 }
 
 function escapeHtml(value) {
@@ -49,10 +53,22 @@ function getStoredHash() {
   return localStorage.getItem(HASH_STORAGE_KEY) || DEFAULT_PASSWORD_HASH;
 }
 
+function showToast(message, type = "") {
+  if (!toast || !message) return;
+  toast.textContent = message;
+  toast.className = `toast ${type}`.trim();
+  toast.hidden = false;
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => {
+    toast.hidden = true;
+  }, type === "error" ? 9000 : 5000);
+}
+
 function setFeedback(el, message, type = "") {
   if (!el) return;
   el.textContent = message;
   el.className = `feedback ${type}`.trim();
+  if (message && (type === "success" || type === "error")) showToast(message, type);
 }
 
 function normalizeImagePath(src) {
@@ -76,6 +92,32 @@ function loadProducts() {
 
 function saveDraft() {
   localStorage.setItem(DRAFT_STORAGE_KEY, JSON.stringify(products));
+  markStale(true);
+}
+
+function markStale(stale) {
+  if (stale) localStorage.setItem(STALE_KEY, "1");
+  else localStorage.removeItem(STALE_KEY);
+  updatePublishBanner();
+}
+
+function updatePublishBanner() {
+  if (!publishBanner) return;
+  const ready = isGhReady(loadGhSettings());
+  const stale = localStorage.getItem(STALE_KEY) === "1";
+
+  if (!ready) {
+    publishBanner.textContent = "إعدادات النشر غير مكتملة: افتح قسم «النشر التلقائي إلى GitHub» والصق التوكن ثم احفظ الإعدادات.";
+    publishBanner.className = "publish-banner warn";
+    return;
+  }
+  if (stale) {
+    publishBanner.textContent = "توجد تغييرات محفوظة في هذا المتصفح فقط ولم تُنشر بعد. اضغط «نشر على GitHub».";
+    publishBanner.className = "publish-banner warn";
+    return;
+  }
+  publishBanner.textContent = "كل التغييرات منشورة على GitHub والموقع محدّث.";
+  publishBanner.className = "publish-banner ok";
 }
 
 function clearDraft() {
@@ -179,7 +221,10 @@ function buildProductsFileContent() {
 async function publishProducts() {
   const settings = loadGhSettings();
   if (!isGhReady(settings)) {
-    setFeedback(ghFeedback, "أكمل إعدادات النشر (المستخدم، المستودع، التوكن) ثم اضغط حفظ الإعدادات.", "error");
+    const message = "أكمل إعدادات النشر: الصق التوكن في قسم «النشر التلقائي إلى GitHub» ثم اضغط حفظ الإعدادات.";
+    setFeedback(ghFeedback, message, "error");
+    document.getElementById("githubForm").scrollIntoView({ behavior: "smooth", block: "center" });
+    document.getElementById("ghToken").focus({ preventScroll: true });
     return false;
   }
 
@@ -190,6 +235,7 @@ async function publishProducts() {
   try {
     await ghPutFile(settings, "products.js", toBase64Utf8(buildProductsFileContent()), "تحديث المنتجات من لوحة التحكم");
     clearDraft();
+    markStale(false);
     const time = new Date().toLocaleTimeString("ar-EG", { hour: "2-digit", minute: "2-digit" });
     setFeedback(ghFeedback, `تم النشر ${time}. يظهر التحديث في المتجر خلال دقيقة تقريباً.`, "success");
     return true;
@@ -207,7 +253,8 @@ async function testGhConnection() {
     setFeedback(ghFeedback, "أكمل اسم المستخدم واسم المستودع والتوكن.", "error");
     return;
   }
-  setFeedback(ghFeedback, "جارٍ اختبار الاتصال...");
+      setFeedback(ghFeedback, "جارٍ اختبار الاتصال...");
+    showToast("جارٍ اختبار الاتصال...");
   try {
     const response = await fetch(`https://api.github.com/repos/${encodeURIComponent(settings.owner)}/${encodeURIComponent(settings.repo)}`, {
       headers: ghHeaders(settings),
@@ -557,6 +604,7 @@ function bindForm() {
   document.getElementById("exportBtn").addEventListener("click", exportProductsFile);
   document.getElementById("copyBtn").addEventListener("click", copyProducts);
   document.getElementById("publishBtn").addEventListener("click", publishProducts);
+  document.getElementById("publishBtnForm").addEventListener("click", publishProducts);
   document.getElementById("resetBtn").addEventListener("click", () => {
     const ok = confirm("سيتم حذف المسودة المحلية واستعادة المنتجات من products.js الأصلي. هل تريد المتابعة؟");
     if (!ok) return;
@@ -564,6 +612,7 @@ function bindForm() {
     products = loadProducts();
     resetForm();
     renderProducts();
+    markStale(true);
     setFeedback(formFeedback, "تمت استعادة المنتجات من الملف الأصلي.", "success");
   });
 }
@@ -573,6 +622,7 @@ function bindGhSettings() {
     event.preventDefault();
     saveGhSettings(readGhForm());
     setFeedback(ghFeedback, "تم حفظ إعدادات النشر على هذا المتصفح.", "success");
+    updatePublishBanner();
   });
   document.getElementById("ghTestBtn").addEventListener("click", testGhConnection);
 }
@@ -654,6 +704,7 @@ function showApp() {
   products = loadProducts();
   renderProducts();
   fillGhForm();
+  updatePublishBanner();
 }
 
 function init() {

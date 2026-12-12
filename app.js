@@ -11,6 +11,12 @@ const STORE = {
   // ثم ضع رابط النموذج هنا. مثال: "https://formspree.io/f/xxxxxx"
   formEndpoint: "https://formspree.io/f/xwloadyv",
   currency: "ل.س",
+  // العرض الحالي: هدية مجانية مع كل مشد
+  freeGift: {
+    name: "ديرما رول",
+    label: "🎁 ديرما رول مجاناً",
+    message: "🎁 العرض: ديرما رول مجاناً مع المشد",
+  },
 };
 
 /**
@@ -59,7 +65,22 @@ function buildOrderMessage(data) {
     `الموقع: ${data.location || "غير محدد"}`,
     `ملاحظات: ${data.notes || "لا يوجد"}`,
   ];
+  if (data.hasGift) lines.push(STORE.freeGift.message);
   return lines.join("\n");
+}
+
+/**
+ * هل ينطبق عرض الديرما رول المجاني على هذا المنتج؟
+ * العرض ساري على المشدات، ولا يشمل الأجهزة (مثل جهاز الهايفو).
+ */
+function isGiftEligible(product) {
+  if (!product || product.available === false || product.freeGift === false) return false;
+  const label = `${product.section || ""} ${product.category || ""}`;
+  return !/اجهزة|أجهزة|جهاز/.test(label);
+}
+
+function hasGiftFor(productId) {
+  return isGiftEligible(PRODUCTS.find((p) => p.id === productId));
 }
 
 function getSelectedProduct() {
@@ -130,6 +151,10 @@ function renderProducts() {
       .filter(Boolean)
       .map((t) => `<span class="product-tag">${escapeHtml(t)}</span>`)
       .join("");
+    const gift = isGiftEligible(product)
+      ? `<div class="product-gift"><span aria-hidden="true">🎁</span> معه ${escapeHtml(STORE.freeGift.name)} مجاناً</div>`
+      : "";
+    const inquiryMessage = `مرحباً، أرغب بالاستفسار عن ${product.code ? product.code + " - " : ""}${product.name} (${priceText(product.price)})${isGiftEligible(product) ? " + هدية " + STORE.freeGift.name + " مجاناً" : ""}`;
     return `
     <article class="product-card">
       <div class="product-media">
@@ -143,25 +168,22 @@ function renderProducts() {
         </div>
         <p>${escapeHtml(product.description)}</p>
         ${tags ? `<div class="product-tags">${tags}</div>` : ""}
+        ${gift}
         <div class="product-meta">
           <div class="price">${formatPrice(product.price)}</div>
         </div>
         <div class="product-actions">
-          <button class="btn btn-primary btn-sm order-product" data-product-id="${escapeAttr(product.id)}">اطلبي الآن</button>
-          <a class="btn btn-ghost btn-sm" href="${getWhatsAppUrl(`مرحباً، أرغب بالاستفسار عن ${product.code ? product.code + " - " : ""}${product.name} (${priceText(product.price)})`)}" target="_blank" rel="noopener">استفسار</a>
+          <button class="btn btn-primary btn-sm add-to-cart" data-product-id="${escapeAttr(product.id)}">أضيفي للسلة</button>
+          <a class="btn btn-ghost btn-sm" href="${getWhatsAppUrl(inquiryMessage)}" target="_blank" rel="noopener">استفسار</a>
         </div>
       </div>
     </article>
   `;
   }).join("");
 
-  document.querySelectorAll(".order-product").forEach((button) => {
+  document.querySelectorAll(".add-to-cart").forEach((button) => {
     button.addEventListener("click", () => {
-      const { productId } = button.dataset;
-      productSelect.value = productId;
-      document.getElementById("order").scrollIntoView({ behavior: "smooth", block: "start" });
-      setFeedback(`تم اختيار ${PRODUCTS.find((p) => p.id === productId)?.name || "المنتج"}. أكملي البيانات لإرسال الطلب.`, "success");
-      document.getElementById("name").focus({ preventScroll: true });
+      if (window.SiliCart) window.SiliCart.add(button.dataset.productId);
     });
   });
 }
@@ -191,6 +213,7 @@ function readForm() {
     address: String(formData.get("address") || "").trim(),
     location: String(formData.get("location") || document.getElementById("location")?.value || "").trim(),
     notes: String(formData.get("notes") || "").trim(),
+    hasGift: hasGiftFor(String(formData.get("product") || "").trim()),
   };
 }
 
@@ -208,9 +231,15 @@ function setupWhatsAppLinks() {
   const float = document.getElementById("whatsappFloat");
   const footerWhatsapp = document.getElementById("footerWhatsapp");
   const footerPhone = document.getElementById("footerPhone");
+  const offerWhatsapp = document.getElementById("offerWhatsapp");
   float.href = url;
   footerWhatsapp.href = url;
   footerPhone.href = `tel:+${STORE.whatsappNumber}`;
+  if (offerWhatsapp) {
+    offerWhatsapp.href = getWhatsAppUrl(
+      `مرحباً، أرغب بمعرفة تفاصيل عرض ${STORE.freeGift.name} المجاني مع المشدات من ${STORE.name}.`
+    );
+  }
   document.getElementById("whatsappDisplay").textContent = STORE.whatsappDisplay;
 }
 
@@ -260,6 +289,7 @@ async function submitToSite(data) {
         address: data.address,
         location: data.location,
         notes: data.notes,
+        gift: data.hasGift ? `${STORE.freeGift.name} مجاناً` : "",
         source: window.location.href,
       }),
     });
@@ -296,6 +326,27 @@ function setupForm() {
   const locateBtn = document.getElementById("locateBtn");
   const locationInput = document.getElementById("location");
   const locationStatus = document.getElementById("locationStatus");
+  const formOffer = document.getElementById("formOffer");
+
+  const updateGiftNote = () => {
+    if (!formOffer) return;
+    const eligible = productSelect.value ? hasGiftFor(productSelect.value) : true;
+    const title = formOffer.querySelector("strong");
+    const note = formOffer.querySelector("span");
+    formOffer.classList.toggle("is-inactive", !eligible);
+    if (title) {
+      title.textContent = eligible
+        ? `🎁 هدية مع طلبك: ${STORE.freeGift.name} مجاناً`
+        : "العرض لا يشمل هذا المنتج";
+    }
+    if (note) {
+      note.textContent = eligible
+        ? "تُضاف تلقائياً مع أي مشد — بدون أي رسوم إضافية."
+        : "الديرما رول المجانية تُضاف مع المشدات فقط.";
+    }
+  };
+  productSelect?.addEventListener("change", updateGiftNote);
+  updateGiftNote();
 
   locateBtn?.addEventListener("click", () => {
     if (!navigator.geolocation) {

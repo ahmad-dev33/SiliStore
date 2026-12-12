@@ -50,6 +50,11 @@ const STATUS_LABELS = {
 let cloudUser = null;
 let cachedOrders = null;
 
+let markReady = () => {};
+const readyPromise = new Promise((resolve) => {
+  markReady = resolve;
+});
+
 /* ---------------- أدوات ---------------- */
 
 function money(value) {
@@ -240,10 +245,12 @@ async function loadOrders() {
 async function restoreSession() {
   if (!CLOUD) {
     renderAccount();
+    markReady();
     return;
   }
   if (!getToken()) {
     renderAccount();
+    markReady();
     return;
   }
   try {
@@ -254,6 +261,8 @@ async function restoreSession() {
     setToken("");
     cloudUser = null;
     renderAccount();
+  } finally {
+    markReady();
   }
 }
 
@@ -276,6 +285,15 @@ window.SiliAccount = {
   },
   refresh() {
     if (CLOUD && currentProfile()) loadOrders();
+  },
+  /** ينتهي بعد استعادة الجلسة من الخادم (أو فوراً في الوضع المحلي). */
+  get ready() {
+    return readyPromise;
+  },
+  /** يفتح نافذة الحساب. tab = "login" أو "register". */
+  open(tab) {
+    openAccount();
+    if (tab) selectTab(tab);
   },
   rememberContact(data) {
     if (!data) return;

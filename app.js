@@ -355,9 +355,71 @@ function applyAccountProfile(profile) {
   if (profile.address && addressInput && !addressInput.value) addressInput.value = profile.address;
 }
 
+const LAST_CONTACT_KEY = "sili_last_contact_v1";
+
+/** يحفظ آخر بيانات كتبها الزائر في هذا المتصفح لملئها في المرة القادمة. */
+function saveLastContact(data) {
+  try {
+    localStorage.setItem(
+      LAST_CONTACT_KEY,
+      JSON.stringify({ name: data.name, phone: data.phone, address: data.address, email: data.email }),
+    );
+  } catch {
+    /* التخزين ممتلئ أو معطّل */
+  }
+}
+
+function applyLastContact() {
+  let saved = {};
+  try {
+    saved = JSON.parse(localStorage.getItem(LAST_CONTACT_KEY) || "{}");
+  } catch {
+    saved = {};
+  }
+  const fill = (id, value) => {
+    const el = document.getElementById(id);
+    if (el && !el.value && value) el.value = value;
+  };
+  fill("name", saved.name);
+  fill("phone", saved.phone);
+  fill("address", saved.address);
+  fill("email", saved.email);
+}
+
+/** شريط أعلى نموذج الطلب: تسجيل الدخول أو ترحيب بالحساب. */
+function updateOrderAccountBar(profile) {
+  const text = document.getElementById("orderAccountText");
+  const loginBtn = document.getElementById("orderLoginBtn");
+  const registerBtn = document.getElementById("orderRegisterBtn");
+  if (!text) return;
+  if (profile) {
+    text.innerHTML = `مرحباً <strong>${escapeHtml(profile.name || "عميلتنا")}</strong> — بياناتك محفوظة، والنموذج مملوء تلقائياً.`;
+    if (loginBtn) loginBtn.textContent = "حسابي";
+    registerBtn?.classList.add("hidden");
+  } else {
+    text.textContent = "سجّل الدخول مرة واحدة لحفظ بياناتك، واطلب أسرع في المرة القادمة.";
+    if (loginBtn) loginBtn.textContent = "تسجيل الدخول";
+    registerBtn?.classList.remove("hidden");
+  }
+}
+
 function setupAccountPrefill() {
-  window.addEventListener("sili-account-change", (event) => applyAccountProfile(event.detail));
-  if (window.SiliAccount && window.SiliAccount.profile) applyAccountProfile(window.SiliAccount.profile);
+  applyLastContact();
+
+  document.getElementById("orderLoginBtn")?.addEventListener("click", () => window.SiliAccount?.open());
+  document.getElementById("orderRegisterBtn")?.addEventListener("click", () => window.SiliAccount?.open("register"));
+
+  const sync = (profile) => {
+    applyAccountProfile(profile);
+    updateOrderAccountBar(profile);
+  };
+
+  window.addEventListener("sili-account-change", (event) => sync(event.detail));
+
+  const account = window.SiliAccount;
+  if (!account) return;
+  if (account.ready && typeof account.ready.then === "function") account.ready.then(() => sync(account.profile));
+  else sync(account.profile);
 }
 
 function setupForm() {
@@ -502,6 +564,7 @@ function setupForm() {
       return;
     }
     window.SiliAccount?.rememberContact(data);
+    saveLastContact(data);
     if (successBox) successBox.classList.add("hidden");
 
     if (!window.SiliApi || !window.SiliApi.enabled) {

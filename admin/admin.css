@@ -304,3 +304,26 @@ code {
   .modal-actions { flex-direction: column-reverse; }
   .modal-actions .btn { width: 100%; }
 }
+
+/* اسم ملف الصورة، الأقسام، الوسوم */
+.image-buttons { display: flex; flex-wrap: wrap; gap: 0.5rem; }
+.image-controls .field span { font-size: 0.85rem; }
+.tags-row { display: flex; flex-wrap: wrap; gap: 0.3rem; margin-top: 0.25rem; }
+.tag-chip {
+  font-size: 0.72rem;
+  font-weight: 700;
+  padding: 0.1rem 0.5rem;
+  border-radius: 999px;
+  background: rgba(231,211,200,0.5);
+  color: #6e4637;
+}
+.section-pill {
+  display: inline-block;
+  margin-inline-end: 0.4rem;
+  padding: 0.1rem 0.55rem;
+  border-radius: 999px;
+  background: #8b5e4b;
+  color: #fff;
+  font-size: 0.72rem;
+  font-weight: 700;
+}

@@ -1,0 +1,14 @@
+name = "sili-api"
+main = "src/index.js"
+compatibility_date = "2026-12-01"
+
+# بعد إنشاء القاعدة ضع المعرّف الذي يعطيك Cloudflare هنا:
+# wrangler d1 create sili_store
+[[d1_databases]]
+binding = "DB"
+database_name = "sili_store"
+database_id = "00000000-0000-0000-0000-000000000000"
+
+[vars]
+# ضع نطاق الموقع بعد النشر، أو اترك * للتجربة.
+ALLOWED_ORIGINS = "*"

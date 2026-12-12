@@ -1060,3 +1060,26 @@ code {
 .product-media[role="button"],
 .product-title-row h3 { cursor: pointer; }
 .product-media[role="button"]:focus-visible { outline: 2px solid var(--primary); outline-offset: 3px; }
+
+/* ---------------- خريطة التوصيل ورسالة النجاح ---------------- */
+.map-wrap { display: grid; gap: 0.6rem; }
+.delivery-map {
+  width: 100%;
+  height: 260px;
+  border-radius: var(--radius-sm, 12px);
+  border: 1px solid #e6dcd3;
+  overflow: hidden;
+  z-index: 0;
+}
+.map-actions { display: flex; flex-wrap: wrap; gap: 0.5rem; }
+.order-success { margin-top: 1rem; }
+.order-success-card {
+  display: grid;
+  gap: 0.6rem;
+  padding: 1rem;
+  border-radius: var(--radius, 16px);
+  border: 1px solid #e6dcd3;
+  background: #f8f3ee;
+}
+.order-success-card strong { color: var(--primary-deep, #6e4637); font-size: 1.05rem; }
+.order-success-card .account-note { margin: 0; }

@@ -7,10 +7,26 @@
  * المكان الفارغ لا يظهر.
  */
 window.ADS_CONFIG = {
-  enabled: false,
+  enabled: true,
   left: "",
-  right: "",
-  native: "",
+  // إعلان 160x600 — الشريط الجانبي على الكمبيوتر
+  right: `
+    <script>
+      atOptions = {
+        'key' : '438531654ecb120e6414bcf9564ba758',
+        'format' : 'iframe',
+        'height' : 600,
+        'width' : 160,
+        'params' : {}
+      };
+    <\/script>
+    <script data-cfasync="false" src="https://bauval.org/22/438531654ecb120e6414bcf9564ba758"><\/script>
+  `,
+  // إعلان داخل الصفحة — أسفل شبكة المنتجات (جوال وكمبيوتر)
+  native: `
+    <script async fetchpriority="high" data-cfasync="false" src="https://bauval.org/21/ed42ceadc414710dc9ca5877d4279216"><\/script>
+    <div id="container-ed42ceadc414710dc9ca5877d4279216"></div>
+  `,
 };
 
 (function () {

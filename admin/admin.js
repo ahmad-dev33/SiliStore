@@ -705,6 +705,159 @@ function bindGhSettings() {
   document.getElementById("ghTestBtn").addEventListener("click", testGhConnection);
 }
 
+/* ---------------- الطلبات والإيرادات ---------------- */
+
+const API_SETTINGS_KEY = "corset_api_settings_v1";
+const ORDER_STATUS_LABELS = { pending: "بالطريق", delivered: "تم الاستلام", cancelled: "ملغى" };
+
+function readApiSettings() {
+  try {
+    return JSON.parse(localStorage.getItem(API_SETTINGS_KEY) || "{}");
+  } catch {
+    return {};
+  }
+}
+
+function saveApiSettings(settings) {
+  localStorage.setItem(API_SETTINGS_KEY, JSON.stringify(settings));
+}
+
+async function adminApi(path, options = {}) {
+  const { base, token } = readApiSettings();
+  if (!base || !token) throw new Error("أضف رابط الخادم ومفتاح الإدارة أولاً.");
+  const response = await fetch(`${String(base).replace(/\/+$/, "")}${path}`, {
+    ...options,
+    headers: { "Content-Type": "application/json", Authorization: `Bearer ${token}`, ...(options.headers || {}) },
+  });
+  const data = await response.json().catch(() => ({}));
+  if (!response.ok) throw new Error(data.error || "تعذر الاتصال بالخادم.");
+  return data;
+}
+
+function orderMoney(value) {
+  return `${Number(value || 0).toLocaleString("en-US")} ل.س`;
+}
+
+function renderOrderRows(orders) {
+  const body = document.getElementById("ordersTableBody");
+  const empty = document.getElementById("ordersEmpty");
+  if (!body || !empty) return;
+
+  if (!Array.isArray(orders) || !orders.length) {
+    body.innerHTML = "";
+    empty.classList.remove("hidden");
+    return;
+  }
+  empty.classList.add("hidden");
+
+  body.innerHTML = orders
+    .map((order) => {
+      const items = order.items
+        .map((item) => `${escapeHtml(item.name)}${item.size ? ` (${escapeHtml(item.size)})` : ""} × ${item.qty}`)
+        .join("<br>");
+      const actions =
+        order.status === "pending"
+          ? `<div class="row-actions">
+               <button class="btn btn-primary btn-sm" type="button" data-order-action="delivered" data-order-id="${order.id}">تم الاستلام</button>
+               <button class="btn btn-danger btn-sm" type="button" data-order-action="cancelled" data-order-id="${order.id}">إلغاء</button>
+             </div>`
+          : `<span class="hint">${order.status === "delivered" ? "مؤكد ومحسوب" : "ملغى"}</span>`;
+      return `
+        <tr>
+          <td><strong>${escapeHtml(order.number)}</strong></td>
+          <td>
+            <strong>${escapeHtml(order.customerName)}</strong>
+            <span class="order-phone" dir="ltr">${escapeHtml(order.phone)}</span>
+            ${order.address ? `<span class="order-address">${escapeHtml(order.address)}</span>` : ""}
+          </td>
+          <td class="order-items-cell">${items}</td>
+          <td><strong>${orderMoney(order.total)}</strong></td>
+          <td class="order-date">${new Date(order.createdAt).toLocaleDateString("ar-EG")}</td>
+          <td><span class="status order-status ${order.status}">${ORDER_STATUS_LABELS[order.status] || order.status}</span></td>
+          <td>${actions}</td>
+        </tr>
+      `;
+    })
+    .join("");
+}
+
+function renderOrderStats(stats) {
+  const set = (id, value) => {
+    const el = document.getElementById(id);
+    if (el) el.textContent = value;
+  };
+  if (!stats) return;
+  set("statRevenue", orderMoney(stats.revenue));
+  set("statPending", String(stats.pending));
+  set("statDelivered", String(stats.delivered));
+  set("statCancelled", String(stats.cancelled));
+}
+
+async function loadOrders() {
+  const feedback = document.getElementById("apiFeedback");
+  const { base, token } = readApiSettings();
+  if (!base || !token) {
+    renderOrderRows([]);
+    setFeedback(feedback, "أضف رابط الخادم ومفتاح الإدارة لعرض الطلبات.");
+    return;
+  }
+  try {
+    const [ordersData, statsData] = await Promise.all([adminApi("/api/admin/orders"), adminApi("/api/admin/stats")]);
+    renderOrderRows(ordersData.orders);
+    renderOrderStats(statsData);
+    setFeedback(feedback, "");
+  } catch (error) {
+    renderOrderRows([]);
+    setFeedback(feedback, error.message, "error");
+  }
+}
+
+async function changeOrderStatus(id, status) {
+  const label = ORDER_STATUS_LABELS[status] || status;
+  const question =
+    status === "delivered"
+      ? "تأكيد استلام الطلب؟ سيظهر في حساب المشتري ويُحسب في الإيرادات."
+      : "إلغاء الطلب؟ لن يُحسب في الإيرادات.";
+  if (!window.confirm(question)) return;
+  try {
+    await adminApi(`/api/admin/orders/${id}/status`, { method: "POST", body: JSON.stringify({ status }) });
+    showToast(`تم تحديث الطلب إلى: ${label}`, "success");
+    await loadOrders();
+  } catch (error) {
+    showToast(error.message, "error");
+  }
+}
+
+function bindOrders() {
+  const form = document.getElementById("apiForm");
+  if (!form) return;
+
+  const settings = readApiSettings();
+  document.getElementById("apiBase").value = settings.base || "";
+  document.getElementById("apiToken").value = settings.token || "";
+
+  form.addEventListener("submit", async (event) => {
+    event.preventDefault();
+    const base = document.getElementById("apiBase").value.trim();
+    const token = document.getElementById("apiToken").value.trim();
+    if (!base || !token) {
+      setFeedback(document.getElementById("apiFeedback"), "املأ الحقلين.", "error");
+      return;
+    }
+    saveApiSettings({ base, token });
+    setFeedback(document.getElementById("apiFeedback"), "جارٍ الاتصال…");
+    await loadOrders();
+  });
+
+  document.getElementById("ordersRefreshBtn").addEventListener("click", loadOrders);
+
+  document.getElementById("ordersTableBody").addEventListener("click", (event) => {
+    const button = event.target.closest("[data-order-action]");
+    if (!button) return;
+    changeOrderStatus(Number(button.dataset.orderId), button.dataset.orderAction);
+  });
+}
+
 function bindAuth() {
   loginForm.addEventListener("submit", async (event) => {
     event.preventDefault();
@@ -783,6 +936,7 @@ function showApp() {
   renderProducts();
   fillGhForm();
   updatePublishBanner();
+  loadOrders();
 }
 
 function init() {
@@ -792,6 +946,7 @@ function init() {
   bindImagePicker();
   bindGhSettings();
   bindPasswordChange();
+  bindOrders();
 
   if (sessionStorage.getItem(AUTH_SESSION_KEY) === "1") {
     showApp();

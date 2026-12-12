@@ -7,8 +7,8 @@ compatibility_date = "2026-12-01"
 [[d1_databases]]
 binding = "DB"
 database_name = "sili_store"
-database_id = "00000000-0000-0000-0000-000000000000"
+database_id = "69e50a64-547d-465a-baa2-e1b425c70d7e"
 
 [vars]
 # ضع نطاق الموقع بعد النشر، أو اترك * للتجربة.
-ALLOWED_ORIGINS = "*"
+ALLOWED_ORIGINS = "https://ahmad-dev33.github.io,http://127.0.0.1:8080,http://localhost:8080"

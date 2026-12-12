@@ -180,6 +180,74 @@
         <p class="table-empty hidden" id="emptyState">لا توجد منتجات حالياً. أضف منتجاً من النموذج أعلاه.</p>
       </section>
 
+      <section class="panel" id="ordersPanel">
+        <div class="panel-head">
+          <div>
+            <h2>الطلبات والإيرادات</h2>
+            <p>كل طلب يُرسل من الموقع يظهر هنا. اضغط «تم الاستلام» ليظهر في حساب المشتري ويُحسب في الإيرادات.</p>
+          </div>
+          <div class="panel-actions">
+            <button class="btn btn-ghost btn-sm" id="ordersRefreshBtn" type="button">تحديث الطلبات</button>
+          </div>
+        </div>
+
+        <form id="apiForm" class="product-form">
+          <div class="form-grid">
+            <label class="field">
+              <span>رابط الخادم</span>
+              <input type="url" id="apiBase" placeholder="https://sili-api.username.workers.dev" dir="ltr">
+            </label>
+            <label class="field">
+              <span>مفتاح الإدارة (ADMIN_TOKEN)</span>
+              <input type="password" id="apiToken" autocomplete="off" placeholder="••••••••">
+            </label>
+          </div>
+          <div class="form-row">
+            <div class="form-actions">
+              <button class="btn btn-primary" type="submit">حفظ واتصال</button>
+            </div>
+          </div>
+          <p class="feedback" id="apiFeedback" role="status" aria-live="polite"></p>
+        </form>
+
+        <div class="stats order-stats">
+          <div class="stat-card">
+            <span class="stat-label">الإيرادات المؤكدة</span>
+            <strong id="statRevenue">0</strong>
+          </div>
+          <div class="stat-card">
+            <span class="stat-label">بالطريق</span>
+            <strong id="statPending">0</strong>
+          </div>
+          <div class="stat-card">
+            <span class="stat-label">تم الاستلام</span>
+            <strong id="statDelivered">0</strong>
+          </div>
+          <div class="stat-card">
+            <span class="stat-label">ملغى</span>
+            <strong id="statCancelled">0</strong>
+          </div>
+        </div>
+
+        <div class="table-wrap">
+          <table class="products-table orders-table">
+            <thead>
+              <tr>
+                <th>الطلب</th>
+                <th>العميل</th>
+                <th>المنتجات</th>
+                <th>الإجمالي</th>
+                <th>التاريخ</th>
+                <th>الحالة</th>
+                <th>إجراءات</th>
+              </tr>
+            </thead>
+            <tbody id="ordersTableBody"></tbody>
+          </table>
+        </div>
+        <p class="table-empty" id="ordersEmpty">لا توجد طلبات بعد، أو لم يتم الاتصال بالخادم.</p>
+      </section>
+
       <section class="panel">
         <div class="panel-head">
           <div>

@@ -85,6 +85,21 @@ code {
   box-shadow: 0 0 0 4px rgba(139,94,75,0.1);
 }
 .field textarea { resize: vertical; }
+.field input[type="file"] { padding: 0.5rem; }
+.field-wide { grid-column: 1 / -1; }
+.image-row { display: flex; align-items: flex-start; gap: 1rem; flex-wrap: wrap; }
+.image-preview {
+  width: 104px;
+  height: 128px;
+  object-fit: cover;
+  border-radius: 14px;
+  border: 1px solid var(--line);
+  background: #efe4dc;
+  flex-shrink: 0;
+}
+.image-controls { flex: 1 1 220px; display: grid; gap: 0.5rem; }
+.image-controls .btn { justify-self: start; }
+.hint { margin: 0; font-size: 0.82rem; color: var(--muted); }
 .feedback { min-height: 1.4em; margin: 0; font-size: 0.92rem; font-weight: 600; color: var(--muted); }
 .feedback.error { color: var(--danger); }
 .feedback.success { color: var(--success); }

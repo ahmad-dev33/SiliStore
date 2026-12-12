@@ -28,6 +28,13 @@
       <div class="preloader-ring" aria-hidden="true"></div>
     </div>
   </div>
+  <div class="promo-bar" id="promoBar">
+    <div class="container promo-bar-inner">
+      <span class="promo-bar-text">🎁 عرض خاص: ديرما رول مجاناً مع كل مشد — لفترة محدودة</span>
+      <a class="promo-bar-link" href="#offer">اكتشفي العرض</a>
+    </div>
+  </div>
+
   <div class="bg-orb orb-1" aria-hidden="true"></div>
   <div class="bg-orb orb-2" aria-hidden="true"></div>
 
@@ -50,11 +57,15 @@
 
       <div class="nav-links" id="navLinks">
         <a href="#products">المنتجات</a>
+        <a href="#offer" class="nav-offer">🎁 العرض</a>
         <a href="#features">مميزاتنا</a>
         <a href="#order">اطلبي الآن</a>
         <a href="#contact">تواصل</a>
       </div>
 
+      <button class="account-btn cart-btn" id="cartBtn" type="button">
+        السلة <span class="cart-count hidden" id="cartCount">0</span>
+      </button>
       <button class="account-btn" id="accountBtn" type="button">حسابي</button>
     </nav>
   </header>
@@ -99,6 +110,35 @@
           <div class="floating-note">
             <span class="dot"></span>
             متوفر الآن — اختاري المقاس المناسب وارسلي طلبك
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section class="section offer-section" id="offer">
+      <div class="container">
+        <div class="offer-banner">
+          <div class="offer-media">
+            <img src="dermaruller.jpg" alt="ديرما رول مجاني مع كل مشد من Sili Store" loading="lazy">
+            <span class="offer-free-badge">مجاناً</span>
+            <span class="offer-sparkle" aria-hidden="true">✦</span>
+          </div>
+          <div class="offer-content">
+            <p class="eyebrow">عرض لفترة محدودة</p>
+            <h2>اشتري أي مشد<br><span class="accent">واحصلي على ديرما رول مجاناً</span></h2>
+            <p class="offer-lead">
+              مع كل مشد من تشكيلة Sili Store، نهديك ديرما رول مجاناً للعناية بالبشرة. عرض بسيط: مشدك المفضل + هدية تصل معه بنفس الطلب.
+            </p>
+            <ul class="offer-perks">
+              <li><span>✓</span> العرض ساري على جميع المشدات</li>
+              <li><span>✓</span> الديرما رول تصل مع طلبك مجاناً</li>
+              <li><span>✓</span> الكمية محدودة — حتى نفاد المخزون</li>
+            </ul>
+            <div class="offer-actions">
+              <a class="btn btn-primary" href="#products">تسوّقي المشدات الآن</a>
+              <a class="btn btn-ghost" id="offerWhatsapp" href="#" target="_blank" rel="noopener">استفسري عن العرض</a>
+            </div>
+            <p class="offer-note">*العرض لا يشمل الأجهزة، ويُطبق تلقائياً على طلبات المشدات.</p>
           </div>
         </div>
       </div>
@@ -192,6 +232,14 @@
 
         <div class="order-form-wrap">
           <form class="order-form" id="orderForm" novalidate>
+            <div class="form-offer" id="formOffer" role="note">
+              <img src="dermaruller.jpg" alt="ديرما رول مجاني" loading="lazy">
+              <div>
+                <strong>🎁 هدية مع طلبك: ديرما رول مجاناً</strong>
+                <span>تُضاف تلقائياً مع أي مشد — بدون أي رسوم إضافية.</span>
+              </div>
+            </div>
+
             <div class="form-row">
               <label class="field">
                 <span>الاسم</span>
@@ -294,7 +342,9 @@
 
       <div class="account-signed hidden" id="accountSigned">
         <p class="account-hello">مرحباً <strong id="accountName"></strong></p>
-        <p class="account-note">بياناتك محفوظة، ولن تحتاج لكتابتها في كل طلب.</p>
+        <p class="account-note" id="accountMeta"></p>
+        <h4 class="account-subtitle">مشترياتي</h4>
+        <div class="account-orders" id="accountOrders"></div>
         <div class="account-actions">
           <button class="btn btn-ghost btn-sm" id="accountLogout" type="button">تسجيل خروج</button>
           <button class="btn btn-ghost btn-sm" id="accountOffers" type="button">عرض العروض</button>
@@ -341,8 +391,46 @@
           <button class="btn btn-primary btn-block" type="submit">إنشاء الحساب</button>
         </form>
 
-        <p class="account-note">الحساب محفوظ في هذا المتصفح فقط، ولا تُرسل بياناتك إلى أي مكان.</p>
+        <p class="account-note" id="accountGuestNote">الحساب محفوظ في هذا المتصفح فقط، ولا تُرسل بياناتك إلى أي مكان.</p>
       </div>
+    </div>
+  </dialog>
+
+  <dialog class="account-modal cart-modal" id="cartModal">
+    <div class="account-card">
+      <button class="account-close" id="cartClose" type="button" aria-label="إغلاق">×</button>
+      <h3>سلة الطلبات</h3>
+      <div class="cart-items" id="cartItems"></div>
+      <p class="account-note " id="cartEmpty">السلة فارغة. أضيفي منتجاً من التشكيلة.</p>
+
+      <div class="cart-total">
+        <span>الإجمالي</span>
+        <strong id="cartTotal">0 ل.س</strong>
+      </div>
+
+      <form class="account-form hidden" id="cartCheckoutForm">
+        <div class="form-row">
+          <label class="field">
+            <span>الاسم</span>
+            <input type="text" id="cartName" autocomplete="name" required>
+          </label>
+          <label class="field">
+            <span>رقم الجوال</span>
+            <input type="tel" id="cartPhone" autocomplete="tel" required>
+          </label>
+        </div>
+        <label class="field">
+          <span>المدينة / العنوان</span>
+          <input type="text" id="cartAddress" autocomplete="street-address">
+        </label>
+        <label class="field">
+          <span>ملاحظات</span>
+          <textarea id="cartNote" rows="2" placeholder="اللون، وقت التواصل، أي استفسار"></textarea>
+        </label>
+        <p class="form-feedback" id="cartFeedback" role="status" aria-live="polite"></p>
+        <button class="btn btn-primary btn-block" type="submit" id="cartSubmit">تأكيد الطلب</button>
+        <p class="account-note">الدفع عند التسليم. سنتواصل معك لتأكيد التوصيل.</p>
+      </form>
     </div>
   </dialog>
 
@@ -355,8 +443,10 @@
     // document.write يضمن أن products.js يُنفّذ قبل app.js.
     document.write('<script src="products.js?v=' + Date.now() + '"><\/script>');
   </script>
+  <script src="config.js"></script>
   <script src="ads.js"></script>
   <script src="account.js"></script>
+  <script src="cart.js"></script>
   <script src="app.js"></script>
 </body>
 </html>

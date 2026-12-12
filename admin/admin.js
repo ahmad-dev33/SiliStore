@@ -26,7 +26,6 @@ const imageInput = document.getElementById("image");
 const imageFileInput = document.getElementById("imageFile");
 const imagePreview = document.getElementById("imagePreview");
 const imageHint = document.getElementById("imageHint");
-const imageFileNameInput = document.getElementById("imageFileName");
 const sectionInput = document.getElementById("section");
 const tagsInput = document.getElementById("tags");
 const sectionOptions = document.getElementById("sectionOptions");
@@ -245,35 +244,6 @@ function toBase64Utf8(text) {
   return btoa(binary);
 }
 
-async function ghGetFileBase64(settings, path) {
-  const branch = String(settings.branch || "main").trim() || "main";
-  const response = await fetch(ghContentsUrl(settings, path, branch), { headers: ghHeaders(settings) });
-  if (!response.ok) throw new Error(await ghErrorMessage(response));
-  const data = await response.json();
-  return String(data.content || "").replace(/\s/g, "");
-}
-
-async function ghDeleteFile(settings, path, message) {
-  const branch = String(settings.branch || "main").trim() || "main";
-  const head = await fetch(ghContentsUrl(settings, path, branch), { headers: ghHeaders(settings) });
-  if (!head.ok) return false;
-  const data = await head.json();
-  const response = await fetch(ghContentsUrl(settings, path), {
-    method: "DELETE",
-    headers: { ...ghHeaders(settings), "Content-Type": "application/json" },
-    body: JSON.stringify({ message, sha: data.sha, branch }),
-  });
-  if (!response.ok) throw new Error(await ghErrorMessage(response));
-  return true;
-}
-
-async function renameImageFile(settings, oldName, newName) {
-  const base64 = await ghGetFileBase64(settings, oldName);
-  if (!base64) throw new Error("تعذر قراءة الصورة الحالية من GitHub.");
-  await ghPutFile(settings, newName, base64, `إعادة تسمية صورة: ${oldName} → ${newName}`);
-  await ghDeleteFile(settings, oldName, `حذف الصورة القديمة: ${oldName}`);
-}
-
 async function ghPutFile(settings, path, base64Content, message) {
   const branch = String(settings.branch || "main").trim() || "main";
 
@@ -444,12 +414,7 @@ async function handleImageFile(file) {
     const dataUrl = await compressImage(file);
     pendingImage = { dataUrl, base64: dataUrl.split(",")[1] || "" };
     showImagePreview(dataUrl);
-    if (!imageFileNameInput.value.trim()) {
-      const code = document.getElementById("code").value;
-      const name = document.getElementById("name").value;
-      imageFileNameInput.value = slugName(code) || slugName(name) || slugName(file.name) || "product";
-    }
-    imageHint.textContent = "صورة جاهزة. ستُرفع إلى GitHub باسم الملف المكتوب أعلاه.";
+    imageHint.textContent = "صورة جاهزة. ستُرفع إلى GitHub باسم قصير من رمز المنتج.";
     setFeedback(formFeedback, "");
   } catch (error) {
     setFeedback(formFeedback, error.message || "تعذر تجهيز الصورة.", "error");
@@ -528,7 +493,6 @@ function resetForm() {
   document.getElementById("productId").value = "";
   document.getElementById("available").checked = true;
   imageInput.value = "";
-  imageFileNameInput.value = "";
   formTitle.textContent = "إضافة منتج جديد";
   document.getElementById("saveProductBtn").textContent = "حفظ المنتج";
   cancelEditBtn.classList.add("hidden");
@@ -548,14 +512,11 @@ function fillForm(product) {
   document.getElementById("section").value = product.section || "";
   document.getElementById("tags").value = Array.isArray(product.tags) ? product.tags.join("، ") : product.tags || "";
   imageInput.value = product.image || "";
-  imageFileNameInput.value = isRepoRootFile(product.image) ? baseName(product.image) : "";
   document.getElementById("description").value = product.description || "";
   document.getElementById("available").checked = product.available !== false;
   clearPendingImage();
   showImagePreview(product.image);
-  imageHint.textContent = isRepoRootFile(product.image)
-    ? "غيّر اسم الملف هنا لإعادة تسمية الصورة على GitHub عند الحفظ."
-    : "اختر صورة جديدة لاستبدال الصورة الحالية.";
+  imageHint.textContent = "اختر صورة جديدة لاستبدال الصورة الحالية.";
   formTitle.textContent = "تعديل المنتج";
   document.getElementById("saveProductBtn").textContent = "تحديث المنتج";
   cancelEditBtn.classList.remove("hidden");
@@ -658,13 +619,6 @@ function bindImagePicker() {
   document.getElementById("pickImageBtn").addEventListener("click", () => imageFileInput.click());
   document.getElementById("removeImageBtn").addEventListener("click", removeImage);
   imageFileInput.addEventListener("change", () => handleImageFile(imageFileInput.files[0]));
-  imageFileNameInput.addEventListener("input", () => {
-    // تغيير الاسم لا يحذف الصورة. الحذف فقط بزر «إزالة الصورة».
-    if (imageInput.value && isRepoRootFile(imageInput.value)) {
-      const desired = `${slugName(imageFileNameInput.value)}${extensionOf(imageInput.value)}`;
-      setFeedback(formFeedback, desired && desired !== imageInput.value ? "سيتم تغيير اسم ملف الصورة عند الحفظ والنشر." : "");
-    }
-  });
 }
 
 function bindForm() {
@@ -682,11 +636,10 @@ function bindForm() {
 
     try {
       const settings = loadGhSettings();
-      const rest = imageFileNameInput.value.trim();
 
       if (pendingImage) {
         if (isGhReady(settings)) {
-          const base = slugName(rest) || slugName(product.code) || slugName(product.name) || "product";
+          const base = slugName(product.code) || slugName(product.name) || "product";
           const fileName = uniqueImageName(base, product.id, product.image);
           setFeedback(formFeedback, "جارٍ رفع الصورة إلى GitHub...");
           product.image = await uploadPendingImage(settings, product, fileName);
@@ -697,20 +650,6 @@ function bindForm() {
         }
         clearPendingImage();
         imageInput.value = product.image;
-      } else if (product.image && isRepoRootFile(product.image) && rest) {
-        const desired = `${slugName(rest)}${extensionOf(product.image)}`;
-        if (desired !== product.image) {
-          if (isGhReady(settings)) {
-            setFeedback(formFeedback, "جارٍ إعادة تسمية ملف الصورة على GitHub...");
-            await renameImageFile(settings, product.image, desired);
-            product.image = desired;
-            imageInput.value = desired;
-            imageFileNameInput.value = baseName(desired);
-            showImagePreview(desired);
-          } else {
-            setFeedback(formFeedback, "لإعادة تسمية الصورة على GitHub تحتاج إعدادات النشر. تم الحفظ بدون تغيير الاسم.", "error");
-          }
-        }
       }
 
       const existingIndex = products.findIndex((p) => p.id === product.id);

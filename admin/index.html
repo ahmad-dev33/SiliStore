@@ -104,10 +104,18 @@
               <span>الشارة</span>
               <input type="text" id="badge" placeholder="مثال: رجالي / نسائي">
             </label>
-            <label class="field">
+            <div class="field field-wide">
               <span>الصورة</span>
-              <input type="text" id="image" required placeholder="اسم الملف أو رابط الصورة">
-            </label>
+              <div class="image-row">
+                <img class="image-preview" id="imagePreview" alt="معاينة الصورة" hidden>
+                <div class="image-controls">
+                  <input type="file" id="imageFile" accept="image/*" hidden>
+                  <button type="button" class="btn btn-ghost btn-sm" id="pickImageBtn">اختيار صورة من الجهاز</button>
+                  <input type="text" id="image" placeholder="أو اكتب اسم الملف / رابط الصورة">
+                  <p class="hint" id="imageHint">اختر صورة من الجهاز. ستُرفع إلى GitHub عند الحفظ والنشر.</p>
+                </div>
+              </div>
+            </div>
           </div>
           <label class="field">
             <span>الوصف</span>
@@ -133,6 +141,7 @@
             <p>يمكنك التعديل، الحذف، أو إخفاء المنتج من المتجر.</p>
           </div>
           <div class="panel-actions">
+            <button class="btn btn-primary btn-sm" id="publishBtn" type="button">نشر على GitHub</button>
             <button class="btn btn-ghost btn-sm" id="exportBtn" type="button">تصدير products.js</button>
             <button class="btn btn-ghost btn-sm" id="copyBtn" type="button">نسخ البيانات</button>
             <button class="btn btn-ghost btn-sm" id="resetBtn" type="button">استعادة الملف الأصلي</button>
@@ -156,11 +165,53 @@
         <p class="table-empty hidden" id="emptyState">لا توجد منتجات حالياً. أضف منتجاً من النموذج أعلاه.</p>
       </section>
 
+      <section class="panel">
+        <div class="panel-head">
+          <div>
+            <h2>النشر التلقائي إلى GitHub</h2>
+            <p>بعد الحفظ، ترفع اللوحة <code>products.js</code> والصور الجديدة إلى المستودع مباشرة. لا تحتاج إلى push يدوي.</p>
+          </div>
+        </div>
+        <form id="githubForm" class="product-form">
+          <div class="form-grid">
+            <label class="field">
+              <span>اسم المستخدم أو المنظمة</span>
+              <input type="text" id="ghOwner" placeholder="ahmad-dev33" value="ahmad-dev33" required>
+            </label>
+            <label class="field">
+              <span>اسم المستودع</span>
+              <input type="text" id="ghRepo" placeholder="SiliStore" value="SiliStore" required>
+            </label>
+            <label class="field">
+              <span>الفرع</span>
+              <input type="text" id="ghBranch" placeholder="main" value="main">
+            </label>
+            <label class="field">
+              <span>التوكن (GitHub Token)</span>
+              <input type="password" id="ghToken" placeholder="github_pat_..." autocomplete="off" required>
+            </label>
+          </div>
+          <div class="form-row">
+            <label class="check">
+              <input type="checkbox" id="ghAuto" checked>
+              <span>انشر تلقائياً بعد كل حفظ</span>
+            </label>
+            <div class="form-actions">
+              <button class="btn btn-ghost" id="ghTestBtn" type="button">اختبار الاتصال</button>
+              <button class="btn btn-primary" id="ghSaveBtn" type="submit">حفظ الإعدادات</button>
+            </div>
+          </div>
+          <p class="feedback" id="ghFeedback" role="status" aria-live="polite"></p>
+        </form>
+      </section>
+
       <section class="panel notice-panel">
         <h2>مهم للنشر على GitHub Pages</h2>
         <ul>
-          <li>التغييرات التي تجريها هنا تُحفظ داخل متصفحك كمسودة. الزوار لن يروا التغييرات حتى ترفع ملف <code>products.js</code> المصدّر إلى GitHub.</li>
-          <li>بعد التعديل، اضغط <strong>تصدير products.js</strong> ثم استبدل الملف القديم في المستودع وادفع التحديث.</li>
+          <li>التغييرات تُحفظ أولاً كمسودة في متصفحك، ثم تُرفع إلى GitHub إذا أعددت النشر التلقائي.</li>
+          <li>التوكن يُحفظ في هذا المتصفح فقط، ومعناه مفتاح يسمح للوحة بتعديل المستودع. لا تشاركه مع أحد.</li>
+          <li>التوكن يجب أن يملك صلاحية <code>Contents: Read and write</code> على المستودع.</li>
+          <li>بعد النشر، يظهر التحديث في المتجر خلال دقيقة تقريباً.</li>
           <li>حماية كلمة المرور هنا حماية واجهة على موقع ثابت؛ لأمان أعلى استخدم استضافة خاصة مع خادم وصلاحيات حقيقية.</li>
         </ul>
       </section>

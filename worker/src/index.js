@@ -267,6 +267,8 @@ async function createOrder(request, env, cors) {
   const name = String(body.name || user?.name || "").trim().slice(0, 80);
   const phone = normalizePhone(body.phone || user?.phone).slice(0, 20);
   const address = String(body.address || user?.address || "").trim().slice(0, 200);
+  const email = String(body.email || "").trim().slice(0, 120);
+  const location = String(body.location || "").trim().slice(0, 300);
   const note = String(body.note || "").trim().slice(0, 400);
 
   if (name.length < 2) return bad("اكتب الاسم.", 400, cors);
@@ -274,10 +276,22 @@ async function createOrder(request, env, cors) {
 
   const now = new Date().toISOString();
   const result = await env.DB.prepare(
-    `INSERT INTO orders (user_id, customer_name, phone, address, note, items, total, status, created_at, updated_at)
-     VALUES (?, ?, ?, ?, ?, ?, ?, 'pending', ?, ?)`,
+    `INSERT INTO orders (user_id, customer_name, phone, email, address, location, note, items, total, status, created_at, updated_at)
+     VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, 'pending', ?, ?)`,
   )
-    .bind(user?.id || null, name, phone, address, note, JSON.stringify(parsed.items), parsed.total, now, now)
+    .bind(
+      user?.id || null,
+      name,
+      phone,
+      email,
+      address,
+      location,
+      note,
+      JSON.stringify(parsed.items),
+      parsed.total,
+      now,
+      now,
+    )
     .run();
 
   const id = Number(result.meta?.last_row_id || 0);
@@ -312,7 +326,9 @@ function mapOrder(row) {
     items,
     customerName: row.customer_name,
     phone: row.phone,
+    email: row.email || "",
     address: row.address || "",
+    location: row.location || "",
     note: row.note || "",
     createdAt: row.created_at,
     updatedAt: row.updated_at,

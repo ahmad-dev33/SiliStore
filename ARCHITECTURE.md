@@ -95,3 +95,17 @@ node node_modules/wrangler/bin/wrangler.js deploy
 - **`ADMIN_TOKEN`** سِر. موجود في `worker/admin-token.txt` على جهازك فقط.
   لتغييره: `wrangler secret put ADMIN_TOKEN` ثم أعده في اللوحة.
 - **لا تضع بيانات بطاقات الدفع** في الموقع. الدفع عند التسليم.
+
+## 7) الشراء بحساب والمكافآت اليومية
+
+- **الشراء يحتاج حساباً.** الزائر يتصفح ويستفسر بلا حساب. عند الضغط على «اطلبي الآن» يُفتح
+  نموذج إنشاء الحساب (`chooseProduct` → `pendingProduct`). بعد التسجيل يكمل الموقع الطلب
+  بالمنتج الذي اختاره (`sync` في `setupAccountPrefill`). الزر في النموذج يتحقق أيضاً.
+- **المحفظة على الخادم.** جدول `users` يحمل `wallet` و`streak` و`last_checkin` و`last_ad`
+  و`free_delivery`. الخادم وحده يزيد الرصيد ويخصمه.
+- **المكافآت:** `POST /api/rewards/checkin` (سلسلة 7 أيام: 20 ثم 30 … 150، واليوم السابع
+  توصيل مجاني)، و`POST /api/rewards/ad` (15 ل.س مرة يومياً بعد بقاء مساحة الراعي 10 ثوانٍ).
+- **الخصم عند الطلب:** `POST /api/orders` يستقبل `useWallet`، ويحسب الخصم بنفسه
+  (`discount = min(wallet, total)`)، ويخزنه في `orders.discount`.
+- **الواجهة:** `rewards.js` يعرض الحالة والأزرار، و`app.js` يظهر صف المحفظة في النموذج.
+- **لا يوجد رقم هاتف معروض.** `STORE.whatsappNumber` يُستعمل لروابط `wa.me` فقط.

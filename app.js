@@ -313,12 +313,46 @@ function setupMenu() {
   });
 }
 
+/**
+ * نسخة الطلب إلى بريد المتجر. تُرسل دائماً: قبل الوصول إلى واتساب وبعده،
+ * وحتى إن فشل الخادم أو أغلق المشتري صفحة واتساب.
+ * Formspree يقبل البيانات بصيغة نموذج (x-www-form-urlencoded) ويرفض JSON.
+ */
+function sendOrderEmail(data, order) {
+  if (!STORE.formEndpoint) return;
+  const form = new URLSearchParams({
+    name: data.name || "",
+    phone: data.phone || "",
+    email: data.email || "",
+    product: data.product || "",
+    size: data.size || "",
+    address: data.address || "",
+    location: data.location || "",
+    notes: data.notes || "",
+    order: order ? order.number : "لم يُحفظ على الخادم",
+    discount: order ? order.discount || 0 : 0,
+    total: order ? order.total : "",
+    walletAfter: order && order.wallet !== null && order.wallet !== undefined ? order.wallet : "",
+    gift: data.hasGift ? `${STORE.freeGift.name} مجاناً` : "",
+    source: window.location.href,
+  });
+  // keepalive: تُكمل الإرسال حتى لو غادر المشتري الصفحة إلى واتساب.
+  fetch(STORE.formEndpoint, {
+    method: "POST",
+    headers: { Accept: "application/json" },
+    body: form,
+    keepalive: true,
+  }).catch(() => {});
+}
+
 async function submitToSite(data) {
   const product = PRODUCTS.find((p) => p.id === data.productId);
   siteSubmitBtn.disabled = true;
   siteSubmitBtn.textContent = "جارٍ الإرسال…";
   setFeedback("جارٍ إرسال الطلب…", "");
 
+  let order = null;
+  let failure = null;
   try {
     const result = await window.SiliApi.createOrder({
       name: data.name,
@@ -340,38 +374,24 @@ async function submitToSite(data) {
       useWallet: data.useWallet !== false,
     });
 
-    // نسخة إلى بريد المتجر عبر Formspree. لا تعطّل الطلب إذا فشلت.
-    if (STORE.formEndpoint) {
-      fetch(STORE.formEndpoint, {
-        method: "POST",
-        headers: { "Content-Type": "application/json", Accept: "application/json" },
-        body: JSON.stringify({
-          name: data.name,
-          phone: data.phone,
-          email: data.email,
-          product: data.product,
-          size: data.size,
-          address: data.address,
-          location: data.location,
-          notes: data.notes,
-          order: result.order ? result.order.number : "",
-          discount: result.order ? result.order.discount || 0 : 0,
-          total: result.order ? result.order.total : "",
-          walletAfter: result.order && result.order.wallet !== null ? result.order.wallet : "",
-          gift: data.hasGift ? `${STORE.freeGift.name} مجاناً` : "",
-          source: window.location.href,
-        }),
-      }).catch(() => {});
-    }
-
-    return result.order;
+    order = result.order || null;
   } catch (error) {
-    const raw = String(error && error.message ? error.message : "");
-    const message = /fetch|network|load failed/i.test(raw)
-      ? "تعذر الوصول إلى الخادم. تحقق من الإنترنت أو أوقف مانع الإعلانات لهذا الموقع."
-      : raw || "تعذر إرسال الطلب.";
-    setFeedback(message, "error");
-    return null;
+    failure = error;
+  }
+
+  // البريد يخرج في كل الحالات، فلا يضيع الطلب إن فشل الخادم أو توقف المشتري.
+  sendOrderEmail(data, order);
+
+  try {
+    if (failure) {
+      const raw = String(failure && failure.message ? failure.message : "");
+      const message = /fetch|network|load failed/i.test(raw)
+        ? "تعذر الوصول إلى الخادم. تحقق من الإنترنت أو أوقف مانع الإعلانات لهذا الموقع."
+        : raw || "تعذر إرسال الطلب.";
+      setFeedback(message, "error");
+      return null;
+    }
+    return order;
   } finally {
     siteSubmitBtn.disabled = false;
     siteSubmitBtn.textContent = "أرسل الطلب";

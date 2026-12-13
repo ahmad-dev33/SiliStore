@@ -41,5 +41,9 @@
     /** إنشاء طلب جديد. items = [{ id, code, name, size, qty, price }] */
     createOrder: (order) => request("/api/orders", { method: "POST", body: order }),
     myOrders: () => request("/api/orders/mine"),
+    /** حالة المحفظة والمكافآت اليومية. */
+    rewards: () => request("/api/rewards"),
+    checkin: () => request("/api/rewards/checkin", { method: "POST" }),
+    adReward: () => request("/api/rewards/ad", { method: "POST" }),
   };
 })();

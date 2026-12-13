@@ -207,7 +207,9 @@ function renderAccount() {
       const spent = Number(profile.totalSpent || 0);
       accountMeta.innerHTML = `رتبتك: <strong>${profile.tierLabel || "عادية"}</strong> — إجمالي مشترياتك المؤكدة: <strong>${money(
         spent,
-      )}</strong>${profile.discount ? ` — خصمك ${profile.discount}%` : ""}`;
+      )}</strong>${profile.discount ? ` — خصمك ${profile.discount}%` : ""}<br>رصيد المحفظة: <strong>${money(
+        profile.wallet || 0,
+      )}</strong> — سلسلة الدخول: <strong>${Number(profile.streak || 0)}</strong> يوم`;
     } else {
       accountMeta.textContent = "سجّل الدخول بعد ربط الخادم لتظهر مشترياتك ورتبتك.";
     }
@@ -285,6 +287,14 @@ window.SiliAccount = {
   },
   refresh() {
     if (CLOUD && currentProfile()) loadOrders();
+  },
+  /** يحدّث بيانات الحساب (المحفظة والسلسلة) من الخادم ثم يعيد رسم الواجهة. */
+  async refreshProfile() {
+    if (!CLOUD || !getToken()) return currentProfile();
+    const data = await api("/api/auth/me");
+    cloudUser = data.user;
+    renderAccount();
+    return cloudUser;
   },
   /** ينتهي بعد استعادة الجلسة من الخادم (أو فوراً في الوضع المحلي). */
   get ready() {

@@ -379,12 +379,14 @@ async function submitToSite(data) {
 }
 function applyAccountProfile(profile) {
   if (!profile) return;
-  const nameInput = document.getElementById("name");
-  const phoneInput = document.getElementById("phone");
-  const addressInput = document.getElementById("address");
-  if (profile.name && nameInput && !nameInput.value) nameInput.value = profile.name;
-  if (profile.phone && phoneInput && !phoneInput.value) phoneInput.value = profile.phone;
-  if (profile.address && addressInput && !addressInput.value) addressInput.value = profile.address;
+  /* بيانات الحساب هي المرجع: تملأ الحقول وتصحح أي بيانات قديمة. */
+  const set = (id, value) => {
+    const el = document.getElementById(id);
+    if (el && value && el.value !== value) el.value = value;
+  };
+  set("name", profile.name);
+  set("phone", profile.phone);
+  set("address", profile.address);
 }
 
 const LAST_CONTACT_KEY = "sili_last_contact_v1";

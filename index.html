@@ -202,19 +202,71 @@
       </div>
     </section>
 
-    <section class="section" id="order">
+    <section class="section" id="rewards">
+      <div class="container">
+        <div class="section-head">
+          <p class="eyebrow">مكافآت يومية</p>
+          <h2>تحدياتك اليومية ومحفظتك</h2>
+          <p>سجّلي الدخول كل يوم، وزوري مساحة الراعي، واجمعي رصيداً في محفظتك. الرصيد يُخصم من طلبك القادم تلقائياً.</p>
+        </div>
+
+        <div class="rewards-card" id="rewardsBody">
+          <div class="rewards-top">
+            <div class="wallet-box">
+              <span>رصيد المحفظة</span>
+              <strong id="walletBalance">0 ل.س</strong>
+            </div>
+            <div class="wallet-box">
+              <span>سلسلة الدخول</span>
+              <strong><b id="streakCount">0</b> / 7 أيام</strong>
+            </div>
+            <div class="wallet-box">
+              <span>توصيل مجاني</span>
+              <strong id="freeDeliveryState">لم يُفتح بعد</strong>
+            </div>
+          </div>
+
+          <div class="streak-dots" id="streakDots" aria-hidden="true"></div>
+
+          <div class="reward-tasks">
+            <article class="reward-task">
+              <div>
+                <strong>تسجيل الدخول اليومي</strong>
+                <p>المكافأة تكبر مع كل يوم متتابع. اليوم السابع يمنحك توصيلاً مجانياً.</p>
+              </div>
+              <button class="btn btn-primary btn-sm" id="checkinBtn" type="button">استلم مكافأة اليوم</button>
+            </article>
+            <article class="reward-task">
+              <div>
+                <strong>زيارة مساحة الراعي</strong>
+                <p>افتحي إعلان الراعي في أسفل المنتجات، وابقيه على الشاشة 10 ثوانٍ، ثم استلمي المكافأة.</p>
+              </div>
+              <button class="btn btn-ghost btn-sm" id="adBtn" type="button">افتح مساحة الراعي</button>
+            </article>
+          </div>
+
+          <p class="rewards-note" id="rewardsMsg">المكافآت تُضاف إلى محفظتك، ويخصمها الموقع من طلبك تلقائياً.</p>
+        </div>
+
+        <p class="rewards-guest hidden" id="rewardsGuest">
+          <a href="#" id="rewardsLoginLink">أنشئي حسابك أو سجّلي الدخول</a> لتفتحي محفظتك وتحدياتك اليومية.
+        </p>
+      </div>
+    </section>
+
+    <section class="section section-soft" id="order">
       <div class="container order-grid">
         <div class="order-copy">
           <p class="eyebrow">طلبك</p>
           <h2>احجزي طلبك بسهولة</h2>
           <p>
-            املئي بياناتك وحددي المنتج والمقاس، ثم أرسلي الطلب عبر واتساب مباشرة. يمكنك أيضاً إعداد استقبال الطلبات عبر الموقع من خلال خدمة نماذج مثل Formspree.
+            أنشئي حسابك مرة واحدة، واختاري المنتج والمقاس. بعد تأكيد الطلب يصلك رقمه ورسالة واتساب جاهزة، ويصل إلينا نسخة على البريد.
           </p>
 
           <div class="order-info">
             <div class="info-item">
-              <span class="info-label">واتساب</span>
-              <strong id="whatsappDisplay">+966 5X XXX XXXX</strong>
+              <span class="info-label">الطلب</span>
+              <strong>من الموقع مباشرة</strong>
             </div>
             <div class="info-item">
               <span class="info-label">طريقة الطلب</span>
@@ -244,10 +296,10 @@
             </div>
 
             <div class="order-account" id="orderAccountBar">
-              <p class="order-account-text" id="orderAccountText">سجّل الدخول مرة واحدة لحفظ بياناتك، واطلب أسرع في المرة القادمة.</p>
+              <p class="order-account-text" id="orderAccountText">أنشئ حسابك لإتمام الطلب — مرة واحدة فقط، وبعدها طلبك بضغطة واحدة.</p>
               <div class="form-actions" id="orderAccountActions">
                 <button type="button" class="btn btn-ghost btn-sm" id="orderLoginBtn">تسجيل الدخول</button>
-                <button type="button" class="btn btn-primary btn-sm" id="orderRegisterBtn">حساب جديد</button>
+                <button type="button" class="btn btn-primary btn-sm" id="orderRegisterBtn">إنشاء حساب</button>
               </div>
             </div>
 
@@ -309,6 +361,13 @@
               <textarea name="notes" id="notes" rows="4" placeholder="مثلاً: اللون المفضل، وقت التواصل، أو أي استفسار"></textarea>
             </label>
 
+            <div class="wallet-row hidden" id="walletRow">
+              <label>
+                <input type="checkbox" id="useWallet" checked>
+                <span>استخدمي رصيد محفظتك (<strong id="walletAmount">0 ل.س</strong>) خصماً من هذا الطلب</span>
+              </label>
+            </div>
+
             <p class="form-feedback" id="formFeedback" role="status" aria-live="polite"></p>
 
             <div class="form-actions">
@@ -347,7 +406,7 @@
         <h3>تواصل</h3>
         <ul class="footer-links">
           <li><a id="footerWhatsapp" href="#" target="_blank" rel="noopener">واتساب</a></li>
-          <li><a id="footerPhone" href="#">اتصال</a></li>
+          <li><a href="#order">إتمام الطلب</a></li>
         </ul>
       </div>
     </div>
@@ -431,6 +490,7 @@
   <script src="api.js"></script>
   <script src="ads.js"></script>
   <script src="account.js"></script>
+  <script src="rewards.js"></script>
   <script src="app.js"></script>
 </body>
 </html>

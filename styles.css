@@ -1094,3 +1094,51 @@ code {
 .order-account-text { margin: 0; font-size: 0.92rem; color: #6b584c; }
 .order-account-text strong { color: var(--primary-deep, #6e4637); }
 .order-account .form-actions { gap: 0.5rem; }
+
+/* ---------------- المكافآت اليومية والمحفظة ---------------- */
+.rewards-card {
+  background: #fff;
+  border: 1px solid rgba(90, 63, 53, 0.08);
+  border-radius: 24px;
+  padding: 1.5rem;
+  box-shadow: var(--shadow);
+  display: grid;
+  gap: 1.25rem;
+}
+.rewards-top { display: grid; grid-template-columns: repeat(3, 1fr); gap: 0.75rem; }
+.wallet-box {
+  background: #fbf6f1;
+  border-radius: 16px;
+  padding: 0.9rem 1rem;
+  display: grid;
+  gap: 0.25rem;
+}
+.wallet-box span { color: var(--muted); font-size: 0.8rem; font-weight: 600; }
+.wallet-box strong { font-size: 1.15rem; color: #2b211d; }
+.streak-dots { display: grid; grid-template-columns: repeat(7, 1fr); gap: 0.4rem; }
+.streak-dots i { display: block; height: 10px; border-radius: 999px; background: rgba(139, 94, 75, 0.14); }
+.streak-dots i.done { background: linear-gradient(90deg, var(--primary), var(--accent)); }
+.reward-tasks { display: grid; gap: 0.75rem; }
+.reward-task {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  border: 1px solid rgba(90, 63, 53, 0.08);
+  border-radius: 18px;
+  padding: 1rem 1.1rem;
+}
+.reward-task strong { display: block; margin-bottom: 0.2rem; }
+.reward-task p { margin: 0; color: var(--muted); font-size: 0.9rem; }
+.rewards-note { margin: 0; color: var(--muted); font-size: 0.88rem; }
+.rewards-note.error { color: #b3261e; }
+.rewards-note.ok { color: #1f7a4d; }
+.rewards-guest { margin-top: 1rem; text-align: center; color: var(--muted); }
+.rewards-guest a { color: var(--primary); font-weight: 700; }
+.wallet-row { background: #fbf6f1; border-radius: 14px; padding: 0.85rem 1rem; font-size: 0.92rem; }
+.wallet-row label { display: flex; align-items: center; gap: 0.6rem; cursor: pointer; }
+.wallet-row input { width: 18px; height: 18px; accent-color: var(--primary); }
+@media (max-width: 640px) {
+  .rewards-top { grid-template-columns: 1fr; }
+  .reward-task { flex-direction: column; align-items: stretch; }
+}

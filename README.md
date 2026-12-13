@@ -163,11 +163,20 @@ const STORE = {
 [Brevo](https://www.brevo.com). لا يوجد أي مفتاح أو رابط بريد في ملفات
 الموقع، لأن الإرسال يحدث في `worker/src/index.js`:
 
-1. أنشئ حساباً مجانياً في Brevo، ووثّق بريد المتجر كمرسل (Sender).
-2. أنشئ مفتاح API من Settings ← SMTP & API ← API Keys.
-3. ضع المفتاح كسر في الخادم:
-   `cd worker && npx wrangler secret put BREVO_KEY`
-4. `STORE_EMAIL` و`STORE_FROM` في `worker/wrangler.toml`.
+الخادم يدعم مزودين. يكفي واحد:
+
+- **Resend** (الأسهل): تسجيل بالبريد فقط بلا أسئلة شركة. مجاناً 3,000 بريد/شهر
+  (100/يوم). في الوضع المجاني المرسل `onboarding@resend.dev`، ويُرسل فقط
+  إلى بريد صاحب الحساب — وهذا هو الحال هنا.
+  1. سجّل في resend.com ببريد `STORE_EMAIL` نفسه.
+  2. API Keys ← أنشئ مفتاحاً.
+  3. `cd worker && npx wrangler secret put RESEND_KEY`
+- **Brevo**: مجاناً 300 بريد/يوم، لكن التسجيل يسأل اسم المؤسسة والموقع.
+  1. وثّق بريد المتجر كمرسل (Sender).
+  2. Settings ← SMTP & API ← API Keys ← أنشئ مفتاحاً.
+  3. `cd worker && npx wrangler secret put BREVO_KEY`
+
+`STORE_EMAIL` و`STORE_FROM` في `worker/wrangler.toml`.
 
 الطلب يظهر أيضاً في لوحة `/admin/` وفي حساب المشتري، حتى لو تعطل البريد.
 Formspree لم يعد مستعملاً: حجب النموذج بعد فحص متكرر.

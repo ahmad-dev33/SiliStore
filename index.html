@@ -5,6 +5,9 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <meta name="description" content="Sili Store - متجر كورسيهات شد ونحت. تسوقي أجمل الكورسيهات بتصاميم أنيقة وجودة عالية. اطلبي الآن عبر واتساب أو الموقع.">
   <meta name="theme-color" content="#f7efe8">
+  <link rel="icon" type="image/svg+xml" href="assets/brand/sili-mark.svg">
+  <link rel="apple-touch-icon" href="assets/brand/sili-avatar.svg">
+  <meta property="og:image" content="https://ahmad-dev33.github.io/SiliStore/assets/brand/sili-logo.svg">
   <title>Sili Store | شد ونحت</title>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -15,7 +18,7 @@
     #preloader{position:fixed;inset:0;z-index:9999;display:grid;place-items:center;background:#fcf8f5;transition:opacity .45s ease,visibility .45s ease}
     #preloader.hidden{opacity:0;visibility:hidden;pointer-events:none}
     .preloader-inner{text-align:center;font-family:Cairo,Tajawal,system-ui,sans-serif;color:#2b211d}
-    .preloader-mark{width:58px;height:58px;margin:0 auto 14px;border-radius:18px;display:grid;place-items:center;background:linear-gradient(145deg,#8b5e4b,#c89b7b);color:#fff;font-size:1.8rem;font-weight:800;box-shadow:0 10px 30px rgba(139,94,75,.25)}
+    .preloader-mark{display:block;width:58px;height:58px;margin:0 auto 14px;border-radius:50%;background:#fbf6f1;box-shadow:0 10px 30px rgba(139,94,75,.25)}
     .preloader-ring{width:34px;height:34px;margin:14px auto 0;border:3px solid rgba(139,94,75,.15);border-top-color:#8b5e4b;border-radius:50%;animation:spin 1s linear infinite}
     .preloader-inner p{margin:0;font-weight:700;color:#756761;font-size:.95rem}
     @keyframes spin{to{transform:rotate(360deg)}}
@@ -24,7 +27,7 @@
 <body>
   <div id="preloader" aria-label="جارٍ التحميل" role="status">
     <div class="preloader-inner">
-      <div class="preloader-mark">S</div>
+      <img class="preloader-mark" src="assets/brand/sili-mark.svg" alt="" width="58" height="58">
       <p>Sili Store</p>
       <div class="preloader-ring" aria-hidden="true"></div>
     </div>
@@ -45,7 +48,7 @@
   <header class="site-header" id="top">
     <nav class="nav container">
       <a class="brand" href="#top" aria-label="الصفحة الرئيسية">
-        <span class="brand-mark">S</span>
+        <img class="brand-mark" src="assets/brand/sili-mark.svg" alt="شعار Sili Store" width="44" height="44">
         <span class="brand-text">
           <strong>Sili Store</strong>
           <small>شد • نحت • أناقة</small>
@@ -324,7 +327,7 @@
     <div class="container footer-grid">
       <div>
         <a class="brand footer-brand" href="#top">
-          <span class="brand-mark">S</span>
+          <img class="brand-mark" src="assets/brand/sili-mark.svg" alt="شعار Sili Store" width="44" height="44">
           <span class="brand-text">
             <strong>Sili Store</strong>
             <small>شد • نحت • أناقة</small>

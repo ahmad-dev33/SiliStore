@@ -4,9 +4,8 @@
 const STORE = {
   name: "Sili Store",
   // رقم واتساب بصيغة دولية بدون + أو 00. مثال: 9639XXXXXXXX
+  // يُستعمل لرابط wa.me فقط، ولا يُعرض نصاً في أي مكان في الموقع.
   whatsappNumber: "963991189602",
-  // الرقم المعروض للزوار (يمكنك تغييره بالشكل الذي تفضله)
-  whatsappDisplay: "0991189602",
   // لاستقبال الطلبات عبر الموقع، أنشئ نموذجاً مجاناً على https://formspree.io
   // ثم ضع رابط النموذج هنا. مثال: "https://formspree.io/f/xxxxxx"
   formEndpoint: "https://formspree.io/f/xwloadyv",
@@ -66,6 +65,10 @@ function buildOrderMessage(data) {
     `الموقع: ${data.location || "غير محدد"}`,
     `ملاحظات: ${data.notes || "لا يوجد"}`,
   ];
+  if (data.discount) {
+    lines.push(`خصم المحفظة: ${data.discount} ${STORE.currency}`);
+    lines.push(`المطلوب بعد الخصم: ${data.total} ${STORE.currency}`);
+  }
   if (data.hasGift) lines.push(STORE.freeGift.message);
   return lines.join("\n");
 }
@@ -202,6 +205,8 @@ function renderProducts() {
 
 /* الطلب السريع بضغطة واحدة. يضبطه setupForm. */
 let quickSend = null;
+/* المنتج الذي اختاره الزائر قبل إنشاء الحساب — يُستكمل بعد التسجيل. */
+let pendingProduct = "";
 
 /**
  * المنتج: عميل مسجّل ومقاسه معروف → يُرسل الطلب فوراً.
@@ -210,20 +215,27 @@ let quickSend = null;
 function chooseProduct(productId) {
   if (!productSelect || !productId) return;
   const profile = window.SiliAccount?.profile;
-  const size = rememberedSize();
+
   productSelect.value = String(productId);
   productSelect.dispatchEvent(new Event("change"));
 
-  if (profile && size && quickSend) {
+  /* الشراء يحتاج حساباً. التصفح بلا حساب يبقى مفتوحاً. */
+  if (!profile) {
+    pendingProduct = String(productId);
+    setFeedback("أنشئ حسابك لإتمام الطلب — مرة واحدة فقط، وبعدها طلبك بضغطة واحدة.", "");
+    window.SiliAccount?.open("register");
+    return;
+  }
+
+  const size = rememberedSize();
+  if (size && quickSend) {
     quickSend(productId, size);
     return;
   }
 
   document.getElementById("order")?.scrollIntoView({ behavior: "smooth", block: "start" });
-  if (profile) {
-    setFeedback("اختاري المقاس ثم اضغطي «تأكيد الطلب». بعد أول طلب يُرسل طلبك التالي بضغطة واحدة.", "");
-    document.getElementById("size")?.focus({ preventScroll: true });
-  }
+  setFeedback("اختاري المقاس ثم اضغطي «تأكيد الطلب». بعد أول طلب يُرسل طلبك التالي بضغطة واحدة.", "");
+  document.getElementById("size")?.focus({ preventScroll: true });
 }
 
 function renderProductSelect() {
@@ -253,6 +265,7 @@ function readForm() {
     location: String(formData.get("location") || document.getElementById("location")?.value || "").trim(),
     notes: String(formData.get("notes") || "").trim(),
     hasGift: hasGiftFor(String(formData.get("product") || "").trim()),
+    useWallet: document.getElementById("useWallet") ? document.getElementById("useWallet").checked : true,
   };
 }
 
@@ -269,17 +282,14 @@ function setupWhatsAppLinks() {
   const url = getWhatsAppUrl(defaultMessage);
   const float = document.getElementById("whatsappFloat");
   const footerWhatsapp = document.getElementById("footerWhatsapp");
-  const footerPhone = document.getElementById("footerPhone");
   const offerWhatsapp = document.getElementById("offerWhatsapp");
-  float.href = url;
-  footerWhatsapp.href = url;
-  footerPhone.href = `tel:+${STORE.whatsappNumber}`;
+  if (float) float.href = url;
+  if (footerWhatsapp) footerWhatsapp.href = url;
   if (offerWhatsapp) {
     offerWhatsapp.href = getWhatsAppUrl(
       `مرحباً، أرغب بمعرفة تفاصيل عرض ${STORE.freeGift.name} المجاني مع المشدات من ${STORE.name}.`
     );
   }
-  document.getElementById("whatsappDisplay").textContent = STORE.whatsappDisplay;
 }
 
 function setupMenu() {
@@ -327,6 +337,7 @@ async function submitToSite(data) {
           price: Number(product ? product.price || 0 : 0),
         },
       ],
+      useWallet: data.useWallet !== false,
     });
 
     // نسخة إلى بريد المتجر عبر Formspree. لا تعطّل الطلب إذا فشلت.
@@ -344,6 +355,9 @@ async function submitToSite(data) {
           location: data.location,
           notes: data.notes,
           order: result.order ? result.order.number : "",
+          discount: result.order ? result.order.discount || 0 : 0,
+          total: result.order ? result.order.total : "",
+          walletAfter: result.order && result.order.wallet !== null ? result.order.wallet : "",
           gift: data.hasGift ? `${STORE.freeGift.name} مجاناً` : "",
           source: window.location.href,
         }),
@@ -431,14 +445,29 @@ function updateOrderAccountBar(profile) {
   const registerBtn = document.getElementById("orderRegisterBtn");
   if (!text) return;
   if (profile) {
-    text.innerHTML = `مرحباً <strong>${escapeHtml(profile.name || "عميلتنا")}</strong> — بياناتك محفوظة. اضغطي «اطلبي الآن» على أي منتج ليُرسل طلبك بضغطة واحدة.`;
+    const wallet = Number(profile.wallet || 0);
+    text.innerHTML = `مرحباً <strong>${escapeHtml(profile.name || "عميلتنا")}</strong> — بياناتك محفوظة. اضغطي «اطلبي الآن» على أي منتج ليُرسل طلبك بضغطة واحدة.${
+      wallet > 0 ? ` رصيد محفظتك: <strong>${wallet} ${STORE.currency}</strong>.` : ""
+    }`;
     if (loginBtn) loginBtn.textContent = "حسابي";
     registerBtn?.classList.add("hidden");
   } else {
-    text.textContent = "سجّل الدخول مرة واحدة لحفظ بياناتك، واطلب أسرع في المرة القادمة.";
+    text.textContent = "أنشئ حسابك لإتمام الطلب — مرة واحدة فقط، وبعدها طلبك بضغطة واحدة.";
     if (loginBtn) loginBtn.textContent = "تسجيل الدخول";
     registerBtn?.classList.remove("hidden");
   }
+}
+
+/** صف استخدام رصيد المحفظة داخل نموذج الطلب. */
+function updateWalletRow(profile) {
+  const row = document.getElementById("walletRow");
+  const amount = document.getElementById("walletAmount");
+  if (!row) return;
+  const wallet = Number(profile?.wallet || 0);
+  row.classList.toggle("hidden", wallet <= 0);
+  if (amount) amount.textContent = priceText(wallet);
+  const box = document.getElementById("useWallet");
+  if (box && wallet > 0 && !row.dataset.userTouched) box.checked = true;
 }
 
 function setupAccountPrefill() {
@@ -447,9 +476,26 @@ function setupAccountPrefill() {
   document.getElementById("orderLoginBtn")?.addEventListener("click", () => window.SiliAccount?.open());
   document.getElementById("orderRegisterBtn")?.addEventListener("click", () => window.SiliAccount?.open("register"));
 
+  document.getElementById("useWallet")?.addEventListener("change", (event) => {
+    const row = document.getElementById("walletRow");
+    if (row) row.dataset.userTouched = event.target.checked ? "" : "1";
+  });
+
   const sync = (profile) => {
     applyAccountProfile(profile);
     updateOrderAccountBar(profile);
+    updateWalletRow(profile);
+
+    /* بعد إنشاء الحساب نكمل طلب المنتج الذي اختاره الزائر. */
+    if (profile && pendingProduct && productSelect) {
+      const id = pendingProduct;
+      pendingProduct = "";
+      productSelect.value = id;
+      productSelect.dispatchEvent(new Event("change"));
+      document.getElementById("order")?.scrollIntoView({ behavior: "smooth", block: "start" });
+      setFeedback("حسابك جاهز. اختاري المقاس ثم أكدي الطلب.", "");
+      document.getElementById("size")?.focus({ preventScroll: true });
+    }
   };
 
   window.addEventListener("sili-account-change", (event) => sync(event.detail));
@@ -572,7 +618,7 @@ function setupForm() {
    * ونسخة بريد عبر Formspree. المشتري يرى زر تأكيد واحد فقط.
    */
   function showSuccess(order, data, waWindow) {
-    const details = buildOrderMessage({ ...data, order: order.number });
+    const details = buildOrderMessage({ ...data, order: order.number, discount: order.discount, total: order.total });
     const whatsappUrl = getWhatsAppUrl(details);
     if (waWindow) waWindow.location.href = whatsappUrl;
     if (!successBox) return;
@@ -586,6 +632,11 @@ function setupForm() {
       <div class="order-success-card">
         <strong>تم استلام طلبك ${escapeHtml(order.number)}</strong>
         <p>حالته الآن «بالطريق إليك». سيتواصل معك المتجر على الرقم ${escapeHtml(data.phone)}.</p>
+        ${
+          order.discount
+            ? `<p class="account-note">خصم المحفظة: ${order.discount} ${STORE.currency} — المطلوب بعد الخصم: ${order.total} ${STORE.currency}.</p>`
+            : ""
+        }
         ${fallback}
         <p class="account-note">أرسلنا تفاصيل الطلب إلى واتساب المتجر وإلى بريده. الدفع عند التسليم.</p>
       </div>`;
@@ -643,6 +694,14 @@ function setupForm() {
 
   orderForm.addEventListener("submit", async (event) => {
     event.preventDefault();
+
+    /* الحساب شرط للشراء في المرة الأولى. */
+    if (!window.SiliAccount?.profile) {
+      setFeedback("أنشئ حسابك أولاً لإتمام الطلب.", "error");
+      window.SiliAccount?.open("register");
+      return;
+    }
+
     const data = readForm();
     const error = validateForm(data);
     if (error) {

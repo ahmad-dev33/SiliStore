@@ -601,7 +601,7 @@ function setupForm() {
 
   /**
    * الطلب يصل إلى المتجر بطريقتين: رسالة واتساب من جوال المشتري،
-   * ونسخة بريد عبر Formspree. المشتري يرى زر تأكيد واحد فقط.
+   * ونسخة بريد يرسلها الخادم إلى بريد المتجر. المشتري يرى زر تأكيد واحد فقط.
    */
   function showSuccess(order, data, waWindow) {
     const details = buildOrderMessage({ ...data, order: order.number, discount: order.discount, total: order.total });

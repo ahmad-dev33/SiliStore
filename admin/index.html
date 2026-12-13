@@ -288,17 +288,6 @@
         </form>
       </section>
 
-      <section class="panel">
-        <div class="panel-head">
-          <div>
-            <h2>مساحة إعلانية (اختبار)</h2>
-            <p>هذا الإعلان محمّل هنا داخل <code>/admin/</code> لمعرفة هل يعمل في مسار فرعي من نفس الدومين. <a href="../test-ads.html" target="_blank" rel="noopener">صفحة الاختبار الكاملة</a></p>
-          </div>
-        </div>
-        <div id="adminAdSlot" style="min-height:260px;background:#f4ece6;border-radius:12px;padding:8px;display:flex;justify-content:center;align-items:flex-start;overflow:auto"></div>
-        <p class="feedback" id="adminAdStatus" role="status" aria-live="polite">جارٍ تحميل الإعلان…</p>
-      </section>
-
       <section class="panel notice-panel">
         <h2>مهم للنشر على GitHub Pages</h2>
         <ul>
@@ -337,31 +326,5 @@
 
   <script src="../products.js"></script>
   <script src="admin.js"></script>
-  <script>
-    // إعلان Native داخل لوحة التحكم — لاختبار المسار الفرعي في نفس الدومين.
-    (function () {
-      const slot = document.getElementById("adminAdSlot");
-      const status = document.getElementById("adminAdStatus");
-      if (!slot) return;
-      let loaded = false;
-      const script = document.createElement("script");
-      script.src = "https://bauval.org/21/ed42ceadc414710dc9ca5877d4279216?cb=" + Date.now();
-      script.async = true;
-      script.setAttribute("data-cfasync", "false");
-      script.onload = () => { loaded = true; };
-      script.onerror = () => { status.textContent = "فشل تحميل سكربت الإعلان (حجب أو شبكة)."; };
-      slot.appendChild(script);
-      const holder = document.createElement("div");
-      holder.id = "container-ed42ceadc414710dc9ca5877d4279216";
-      slot.appendChild(holder);
-      setTimeout(() => {
-        const frames = slot.querySelectorAll("iframe").length;
-        const imgs = slot.querySelectorAll("img").length;
-        if (frames || imgs) status.textContent = "الإعلان ظهر (iframe: " + frames + " / صورة: " + imgs + ")";
-        else if (loaded) status.textContent = "السكربت تحمّل لكن فارغ — المساحة غير مفعّلة بعد في Adsterra.";
-        else status.textContent = "لم يظهر إعلان بعد.";
-      }, 5000);
-    })();
-  </script>
 </body>
 </html>

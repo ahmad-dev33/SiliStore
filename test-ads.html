@@ -1,0 +1,102 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="robots" content="noindex, nofollow">
+  <title>اختبار الإعلانات | Sili Store</title>
+  <style>
+    body { margin:0; font-family: system-ui, "Segoe UI", Tahoma, sans-serif; background:#faf7f4; color:#2b211d; }
+    .wrap { max-width: 900px; margin: 0 auto; padding: 24px 16px 64px; }
+    h1 { font-size: 1.3rem; margin: 0 0 6px; }
+    p.lead { margin: 0 0 20px; color:#6b5c55; font-size:.95rem; }
+    .box { background:#fff; border:1px solid #e8ded7; border-radius:14px; padding:16px; margin-bottom:18px; }
+    .box h2 { font-size:1rem; margin:0 0 10px; }
+    .slot { display:flex; justify-content:center; align-items:flex-start; min-height:60px; background:#f4ece6; border-radius:10px; padding:8px; overflow:auto; }
+    .slot.large { min-height:620px; }
+    .log { font-family: ui-monospace, Consolas, monospace; font-size:.8rem; background:#201a17; color:#e8ded7; border-radius:12px; padding:12px; white-space:pre-wrap; direction:ltr; text-align:left; max-height:340px; overflow:auto; }
+    .stat { font-size:.85rem; color:#6b5c55; margin-top:8px; }
+    code { background:#efe3dc; padding:.1em .35em; border-radius:5px; direction:ltr; display:inline-block; }
+    button { font:inherit; padding:.5rem .9rem; border-radius:9px; border:1px solid #8b5e4b; background:#8b5e4b; color:#fff; cursor:pointer; margin-top:8px; }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <h1>صفحة اختبار الإعلانات</h1>
+    <p class="lead">هذه الصفحة فيها إعلانات Adsterra فقط، بدون أي شيء آخر من المتجر. افتحها وراقب السجل تحت كل إعلان.</p>
+
+    <div class="box">
+      <h2>1) إعلان 160×600</h2>
+      <div class="slot large" id="slotRail"></div>
+      <div class="stat" id="statRail">جارٍ الفحص…</div>
+    </div>
+
+    <div class="box">
+      <h2>2) الإعلان داخل الصفحة (Native)</h2>
+      <div class="slot" id="slotNative"></div>
+      <div class="stat" id="statNative">جارٍ الفحص…</div>
+    </div>
+
+    <div class="box">
+      <h2>سجل الفحص</h2>
+      <div class="log" id="log"></div>
+      <button type="button" id="reload">إعادة الفحص</button>
+    </div>
+  </div>
+
+  <script>
+    const logEl = document.getElementById("log");
+    function log(msg) {
+      const t = new Date().toLocaleTimeString("en-GB");
+      logEl.textContent += "[" + t + "] " + msg + "\n";
+    }
+    log("page " + location.href);
+    log("origin/branch of site: " + location.origin + location.pathname);
+
+    // --- إعلان 160x600 ---
+    atOptions = { key: "438531654ecb120e6414bcf9564ba758", format: "iframe", height: 600, width: 160, params: {} };
+    const s1 = document.createElement("script");
+    s1.src = "https://bauval.org/22/438531654ecb120e6414bcf9564ba758?cb=" + Date.now();
+    s1.async = true;
+    s1.onload = () => log("rail script onload (HTTP ok)");
+    s1.onerror = () => log("rail script onerror (blocked or network error)");
+    document.getElementById("slotRail").appendChild(s1);
+
+    // --- إعلان Native ---
+    const s2 = document.createElement("script");
+    s2.src = "https://bauval.org/21/ed42ceadc414710dc9ca5877d4279216?cb=" + Date.now();
+    s2.async = true;
+    s2.setAttribute("data-cfasync", "false");
+    s2.setAttribute("fetchpriority", "high");
+    s2.onload = () => log("native script onload (HTTP ok)");
+    s2.onerror = () => log("native script onerror (blocked or network error)");
+    document.getElementById("slotNative").appendChild(s2);
+    const holder = document.createElement("div");
+    holder.id = "container-ed42ceadc414710dc9ca5877d4279216";
+    document.getElementById("slotNative").appendChild(holder);
+
+    function report(id, statId, label) {
+      const slot = document.getElementById(id);
+      const stat = document.getElementById(statId);
+      const iframes = slot.querySelectorAll("iframe").length;
+      const imgs = slot.querySelectorAll("img").length;
+      const kids = slot.children.length;
+      const scriptBytes = performance.getEntriesByType("resource")
+        .filter((r) => r.name.indexOf("bauval.org") === 0)
+        .map((r) => r.name.split("/").slice(3, 5).join("/") + " -> transferSize=" + Math.round(r.transferSize) + "B");
+      stat.textContent = "iframe: " + iframes + " | img: " + imgs + " | children: " + kids;
+      log(label + ": iframes=" + iframes + " imgs=" + imgs + " children=" + kids);
+      if (scriptBytes.length) log(label + " requests: " + scriptBytes.join(" ; "));
+      if (iframes === 0 && imgs === 0) log(label + " => EMPTY: the ad did not load");
+      else log(label + " => AD PRESENT");
+    }
+
+    function checkAll() {
+      report("slotRail", "statRail", "rail");
+      report("slotNative", "statNative", "native");
+    }
+    [1500, 4000, 8000].forEach((ms) => setTimeout(checkAll, ms));
+    document.getElementById("reload").addEventListener("click", () => location.reload());
+  </script>
+</body>
+</html>

@@ -157,16 +157,12 @@ code {
 .login-brand { display: flex; align-items: center; gap: 1rem; margin-bottom: 1.75rem; }
 .brand-mark {
   width: 52px; height: 52px;
-  border-radius: 16px;
-  display: grid;
-  place-items: center;
-  background: linear-gradient(145deg, var(--primary), #c89b7b);
-  color: #fff;
-  font-weight: 800;
-  font-size: 1.6rem;
+  border-radius: 50%;
+  display: block;
   flex-shrink: 0;
+  background: #fbf6f1;
 }
-.brand-mark.small { width: 42px; height: 42px; border-radius: 13px; font-size: 1.3rem; }
+.brand-mark.small { width: 42px; height: 42px; border-radius: 50%; }
 .login-brand h1 { margin: 0; font-size: 1.55rem; line-height: 1.2; }
 .login-brand p { margin: 0.25rem 0 0; color: var(--muted); font-size: 0.95rem; }
 .login-form { display: grid; gap: 1rem; }

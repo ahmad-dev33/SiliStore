@@ -1,0 +1,15 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1024 1024" role="img" aria-label="Sili Store">
+  <title>Sili Store — صورة الحساب</title>
+  <rect width="1024" height="1024" fill="#FBF6F1"/>
+  <g transform="translate(112 112) scale(12.5)">
+    <circle cx="32" cy="32" r="30.4" fill="#FFFFFF" stroke="#C9A24A" stroke-width="1.1"/>
+    <g fill="none" stroke-linecap="round" stroke-linejoin="round">
+      <path d="M21.5 13.6 C25.2 22.4 28.2 25.6 28.6 32 C28.2 38.4 25.2 41.6 21.5 50.4" stroke="#2B211D" stroke-width="2"/>
+      <path d="M42.5 13.6 C38.8 22.4 35.8 25.6 35.4 32 C35.8 38.4 38.8 41.6 42.5 50.4" stroke="#2B211D" stroke-width="2"/>
+      <path d="M21.5 13.6 C26.4 11.9 37.6 11.9 42.5 13.6" stroke="#2B211D" stroke-width="2"/>
+      <path d="M21.5 50.4 C26.4 52.1 37.6 52.1 42.5 50.4" stroke="#2B211D" stroke-width="2"/>
+      <path d="M38.4 18.4 C32.6 19 30.4 22.4 33.2 25.8 C36.4 29.6 35.2 33.6 30 34.8" stroke="#C9A24A" stroke-width="1.9"/>
+      <path d="M46.5 21.4 C51.4 22.2 53.4 27 52 31.6 C46.9 30.8 44.8 26 46.5 21.4 Z" fill="#8FA98C" fill-opacity="0.45" stroke="#7E977B" stroke-width="1.1"/>
+    </g>
+  </g>
+</svg>

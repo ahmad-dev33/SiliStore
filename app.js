@@ -6,9 +6,8 @@ const STORE = {
   // رقم واتساب بصيغة دولية بدون + أو 00. مثال: 9639XXXXXXXX
   // يُستعمل لرابط wa.me فقط، ولا يُعرض نصاً في أي مكان في الموقع.
   whatsappNumber: "963991189602",
-  // لاستقبال الطلبات عبر الموقع، أنشئ نموذجاً مجاناً على https://formspree.io
-  // ثم ضع رابط النموذج هنا. مثال: "https://formspree.io/f/xxxxxx"
-  formEndpoint: "https://formspree.io/f/xwloadyv",
+  // بريد الطلب يُرسل من الخادم (worker) إلى بريد المتجر عبر Brevo.
+  // لا يوجد أي مفتاح أو رابط بريد في ملفات الموقع.
   currency: "ل.س",
   // العرض الحالي: هدية مجانية مع كل مشد
   freeGift: {
@@ -313,38 +312,6 @@ function setupMenu() {
   });
 }
 
-/**
- * نسخة الطلب إلى بريد المتجر. تُرسل دائماً: قبل الوصول إلى واتساب وبعده،
- * وحتى إن فشل الخادم أو أغلق المشتري صفحة واتساب.
- * Formspree يقبل البيانات بصيغة نموذج (x-www-form-urlencoded) ويرفض JSON.
- */
-function sendOrderEmail(data, order) {
-  if (!STORE.formEndpoint) return;
-  const form = new URLSearchParams({
-    name: data.name || "",
-    phone: data.phone || "",
-    email: data.email || "",
-    product: data.product || "",
-    size: data.size || "",
-    address: data.address || "",
-    location: data.location || "",
-    notes: data.notes || "",
-    order: order ? order.number : "لم يُحفظ على الخادم",
-    discount: order ? order.discount || 0 : 0,
-    total: order ? order.total : "",
-    walletAfter: order && order.wallet !== null && order.wallet !== undefined ? order.wallet : "",
-    gift: data.hasGift ? `${STORE.freeGift.name} مجاناً` : "",
-    source: window.location.href,
-  });
-  // keepalive: تُكمل الإرسال حتى لو غادر المشتري الصفحة إلى واتساب.
-  fetch(STORE.formEndpoint, {
-    method: "POST",
-    headers: { Accept: "application/json" },
-    body: form,
-    keepalive: true,
-  }).catch(() => {});
-}
-
 async function submitToSite(data) {
   const product = PRODUCTS.find((p) => p.id === data.productId);
   siteSubmitBtn.disabled = true;
@@ -378,9 +345,6 @@ async function submitToSite(data) {
   } catch (error) {
     failure = error;
   }
-
-  // البريد يخرج في كل الحالات، فلا يضيع الطلب إن فشل الخادم أو توقف المشتري.
-  sendOrderEmail(data, order);
 
   try {
     if (failure) {

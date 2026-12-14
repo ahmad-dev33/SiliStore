@@ -127,7 +127,7 @@
       return;
     }
 
-    document.getElementById("adNative")?.scrollIntoView({ behavior: "smooth", block: "center" });
+    document.getElementById("adBanner")?.scrollIntoView({ behavior: "smooth", block: "center" });
     setMsg("ابقِ مساحة الراعي على الشاشة 10 ثوانٍ.", "");
     adBtn.disabled = true;
 

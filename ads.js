@@ -51,7 +51,7 @@ window.ADS_CONFIG = {
   const frames = [];
   const MOBILE_MAX = 719;
   // أقصى ارتفاع لإعلان الجوال حتى لا يطول السكرول في الصفحة.
-  const MOBILE_AD_MAX_HEIGHT = 200;
+  const MOBILE_AD_MAX_HEIGHT = 230;
 
   // يصغّر إعلان المزوّد ليدخل داخل عرض الصفحة (مهم على الجوال).
   function fit({ frame, scaler, holder, width, height, maxHeight }) {
@@ -147,6 +147,10 @@ window.ADS_CONFIG = {
   fill("adNative", config.native, 728, 90, MOBILE_AD_MAX_HEIGHT);
   fill("adMobile", config.mobile, 300, 250, 0);
 
-  window.addEventListener("resize", () => frames.forEach(fit));
+  window.addEventListener("resize", () => {
+    frames.forEach(fit);
+    // إعادة القياس بعد أن يستقر التخطيط الجديد للمقاس.
+    setTimeout(() => frames.forEach(fit), 250);
+  });
   window.addEventListener("load", () => frames.forEach(fit));
 })();

@@ -23,11 +23,13 @@ window.ADS_CONFIG = {
     <\/script>
     <script data-cfasync="false" src="https://bauval.org/22/438531654ecb120e6414bcf9564ba758"><\/script>
   `,
-  // إعلان داخل الصفحة — أسفل شبكة المنتجات (جوال وكمبيوتر)
+  // إعلان داخل الصفحة — أسفل شبكة المنتجات (شاشة عريضة)
   native: `
     <div id="container-ed42ceadc414710dc9ca5877d4279216"></div>
     <script async fetchpriority="high" data-cfasync="false" src="https://bauval.org/21/ed42ceadc414710dc9ca5877d4279216"><\/script>
   `,
+  // إعلان الجوال 300x250 — أنشئ وحدة بهذا المقاس في Adsterra ثم الصق كودها هنا.
+  mobile: "",
 };
 
 (function () {
@@ -96,10 +98,11 @@ window.ADS_CONFIG = {
     frames.push(entry);
     fit(entry);
 
-    // إعلان «native» يزيد طوله بعد التحميل، لذلك نعيد القياس تلقائياً.
+    // إعلان «native» يزيد طوله بعد التحميل، لذلك نعيد القياس أكثر من مرة.
     if (typeof ResizeObserver === "function") {
       new ResizeObserver(() => fit(entry)).observe(holder);
     }
+    [800, 2000, 4000, 8000].forEach((delay) => setTimeout(() => fit(entry), delay));
   }
 
   // يصغّر إعلان المزوّد ليدخل داخل عرض الصفحة (مهم على الجوال).
@@ -114,6 +117,7 @@ window.ADS_CONFIG = {
   fill("adRailLeft", config.left, 160, 600);
   fill("adRailRight", config.right, 160, 600);
   fill("adNative", config.native, 728, 90);
+  fill("adMobile", config.mobile, 300, 250);
 
   window.addEventListener("resize", () => frames.forEach(fit));
   window.addEventListener("load", () => frames.forEach(fit));

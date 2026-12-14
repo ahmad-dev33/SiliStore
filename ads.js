@@ -92,16 +92,22 @@ window.ADS_CONFIG = {
 
     if (html) injectHtml(holder, html);
 
-    const entry = { frame, scaler, width, height };
+    const entry = { frame, scaler, holder, width, height };
     frames.push(entry);
     fit(entry);
+
+    // إعلان «native» يزيد طوله بعد التحميل، لذلك نعيد القياس تلقائياً.
+    if (typeof ResizeObserver === "function") {
+      new ResizeObserver(() => fit(entry)).observe(holder);
+    }
   }
 
   // يصغّر إعلان المزوّد ليدخل داخل عرض الصفحة (مهم على الجوال).
-  function fit({ frame, scaler, width, height }) {
+  function fit({ frame, scaler, holder, width, height }) {
     const available = frame.clientWidth || width;
     const scale = Math.min(1, available / width);
-    frame.style.height = Math.round(height * scale) + "px";
+    const realHeight = Math.max(height, holder.offsetHeight || 0);
+    frame.style.height = Math.round(realHeight * scale) + "px";
     scaler.style.transform = `translateX(-50%) scale(${scale})`;
   }
 

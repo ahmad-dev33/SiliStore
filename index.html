@@ -13,7 +13,7 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;500;600;700;800&family=Tajawal:wght@400;500;700;800&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/leaflet@1.9.4/dist/leaflet.css">
-  <link rel="stylesheet" href="styles.css?v=20261217">
+  <link rel="stylesheet" href="styles.css?v=20261219">
   <style>
     #preloader{position:fixed;inset:0;z-index:9999;display:grid;place-items:center;background:#fcf8f5;transition:opacity .45s ease,visibility .45s ease}
     #preloader.hidden{opacity:0;visibility:hidden;pointer-events:none}
@@ -416,6 +416,29 @@
         </div>
       </div>
     </section>
+
+    <!-- إعلان عريض 728×90 فوق الفوتر -->
+    <div class="container">
+      <div class="ad-slot ad-wide" id="adWide" aria-label="مساحة إعلانية">
+        <div class="ad-frame">
+          <div class="ad-scaler" style="width:728px;height:90px">
+            <div class="ad-holder" id="adHolderWide">
+              <script>
+                atOptions = {
+                  'key' : '464f03494075c1f441b3bc19bb2c6726',
+                  'format' : 'iframe',
+                  'height' : 90,
+                  'width' : 728,
+                  'params' : {}
+                };
+              </script>
+              <script data-cfasync="false" src="https://bauval.org/22/464f03494075c1f441b3bc19bb2c6726"></script>
+            </div>
+          </div>
+        </div>
+        <div class="ad-note">مساحة إعلانية</div>
+      </div>
+    </div>
   </main>
 
   <footer class="site-footer" id="contact">
@@ -524,7 +547,7 @@
   <script src="https://cdn.jsdelivr.net/npm/leaflet@1.9.4/dist/leaflet.js"></script>
   <script src="config.js"></script>
   <script src="api.js"></script>
-  <script src="ads.js?v=20261218"></script>
+  <script src="ads.js?v=20261219"></script>
   <script src="account.js"></script>
   <script src="rewards.js"></script>
   <script src="app.js?v=20261214"></script>

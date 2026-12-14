@@ -1115,7 +1115,7 @@ body.checkout-open { overflow: hidden; }
 .ad-native { max-width: 728px; }
 /* إعلان عريض 728x90 فوق الفوتر */
 .ad-wide {
-  max-width: 728px;
+  max-width: 760px;
   margin: 2rem auto;
   padding-inline: 1rem;
 }

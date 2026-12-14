@@ -15,6 +15,29 @@ window.ADS_CONFIG = {
   const config = window.ADS_CONFIG || {};
   if (!config.enabled) return;
 
+  // innerHTML لا ينفّذ <script>، لذلك نعيد إنشاء الوسوم يدوياً:
+  // نضيف العناصر العادية أولاً، ثم السكربت، حتى يجد مكانه جاهزاً.
+  function injectHtml(target, html) {
+    const parsed = new DOMParser().parseFromString(html, "text/html");
+    const nodes = Array.from(parsed.body.childNodes);
+    const scripts = [];
+
+    nodes.forEach((node) => {
+      if (node.tagName === "SCRIPT") {
+        scripts.push(node);
+        return;
+      }
+      target.appendChild(document.importNode(node, true));
+    });
+
+    scripts.forEach((node) => {
+      const script = document.createElement("script");
+      Array.from(node.attributes).forEach((attr) => script.setAttribute(attr.name, attr.value));
+      script.textContent = node.textContent;
+      target.appendChild(script);
+    });
+  }
+
   const frames = [];
   const MOBILE_MAX = 719;
 
@@ -90,6 +113,43 @@ window.ADS_CONFIG = {
     slot.classList.add("has-ad", "has-code");
     track(frame, width, height, maxHeight);
   }
+
+  // إعلان نيتف داخل رسالة تأكيد الطلب.
+  // لا يُحمّل مع الصفحة: يُحمّل فقط عندما تصبح الرسالة مرئية، حتى لا يُحتسب ظهور مخفي.
+  const ORDER_AD_HTML = `
+    <div id="container-ed42ceadc414710dc9ca5877d4279216"></div>
+    <script async data-cfasync="false" src="https://bauval.org/21/ed42ceadc414710dc9ca5877d4279216"><\/script>
+  `;
+  let orderAdShown = false;
+
+  window.SiliAds = {
+    showOrderAd() {
+      const slot = document.getElementById("orderAd");
+      if (!slot || orderAdShown) return;
+      orderAdShown = true;
+
+      const frame = document.createElement("div");
+      frame.className = "ad-frame";
+      const scaler = document.createElement("div");
+      scaler.className = "ad-scaler";
+      scaler.style.width = "728px";
+      scaler.style.height = "90px";
+      const holder = document.createElement("div");
+      holder.className = "ad-holder";
+      const note = document.createElement("div");
+      note.className = "ad-note";
+      note.textContent = "مساحة إعلانية";
+
+      scaler.appendChild(holder);
+      frame.appendChild(scaler);
+      slot.appendChild(frame);
+      slot.appendChild(note);
+      slot.classList.add("has-ad", "has-code");
+
+      injectHtml(holder, ORDER_AD_HTML);
+      track(frame, 728, 90, 230);
+    },
+  };
 
   setupRails();
   setupSlot("adBanner", 300, 250, 0);

@@ -13,7 +13,7 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;500;600;700;800&family=Tajawal:wght@400;500;700;800&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/leaflet@1.9.4/dist/leaflet.css">
-  <link rel="stylesheet" href="styles.css?v=20261216">
+  <link rel="stylesheet" href="styles.css?v=20261217">
   <style>
     #preloader{position:fixed;inset:0;z-index:9999;display:grid;place-items:center;background:#fcf8f5;transition:opacity .45s ease,visibility .45s ease}
     #preloader.hidden{opacity:0;visibility:hidden;pointer-events:none}
@@ -42,8 +42,33 @@
   <div class="bg-orb orb-1" aria-hidden="true"></div>
   <div class="bg-orb orb-2" aria-hidden="true"></div>
 
-  <aside class="ad-rail ad-rail-left" id="adRailLeft" aria-label="مساحة إعلانية"></aside>
-  <aside class="ad-rail ad-rail-right" id="adRailRight" aria-label="مساحة إعلانية"></aside>
+  <aside class="ad-rail ad-rail-left" id="adRailLeft" aria-label="مساحة إعلانية">
+    <div class="ad-frame">
+      <div class="ad-scaler" style="width:160px;height:600px">
+        <div class="ad-holder" id="adHolderLeft"></div>
+      </div>
+    </div>
+    <div class="ad-note">مساحة إعلانية · 160 × 600</div>
+  </aside>
+  <aside class="ad-rail ad-rail-right" id="adRailRight" aria-label="مساحة إعلانية">
+    <div class="ad-frame">
+      <div class="ad-scaler" style="width:160px;height:600px">
+        <div class="ad-holder" id="adHolderRight">
+          <script>
+            atOptions = {
+              'key' : '438531654ecb120e6414bcf9564ba758',
+              'format' : 'iframe',
+              'height' : 600,
+              'width' : 160,
+              'params' : {}
+            };
+          </script>
+          <script data-cfasync="false" src="https://bauval.org/22/438531654ecb120e6414bcf9564ba758"></script>
+        </div>
+      </div>
+    </div>
+    <div class="ad-note">مساحة إعلانية</div>
+  </aside>
 
   <header class="site-header" id="top">
     <nav class="nav container">
@@ -499,7 +524,7 @@
   <script src="https://cdn.jsdelivr.net/npm/leaflet@1.9.4/dist/leaflet.js"></script>
   <script src="config.js"></script>
   <script src="api.js"></script>
-  <script src="ads.js?v=20261214"></script>
+  <script src="ads.js?v=20261217"></script>
   <script src="account.js"></script>
   <script src="rewards.js"></script>
   <script src="app.js?v=20261214"></script>

@@ -44,6 +44,12 @@
 
     if (walletEl) walletEl.textContent = money(wallet);
     if (streakEl) streakEl.textContent = String(streak);
+
+    /* شارة السلسلة في الشريط العلوي: تظهر بعد تسجيل الدخول فقط. */
+    const chip = document.getElementById("streakChip");
+    const chipCount = document.getElementById("streakChipCount");
+    if (chip) chip.classList.toggle("hidden", !user);
+    if (chipCount) chipCount.textContent = String(streak);
     if (freeEl) freeEl.textContent = user?.freeDelivery ? "مفتوح ✓" : "لم يُفتح بعد";
     if (guest) guest.classList.toggle("hidden", Boolean(user));
 

@@ -1,10 +1,11 @@
 /**
  * إعلانات الموقع — ثلاثة أماكن جاهزة:
  *   left / right : شريط جانبي 160x600 (على الشاشات العريضة فقط)
- *   native       : إعلان أسفل شبكة المنتجات (يظهر على الجوال والكمبيوتر)
+ *   native       : إعلان أسفل شبكة المنتجات (جوال وكمبيوتر)
  *
  * الصق كود المزوّد (Adsterra وغيره) كما هو داخل علامتي الاقتباس، ثم اجعل enabled = true.
- * المساحة تظهر دائماً بعلامة «مساحة إعلانية»، وتُخفى العلامة وحدها بعد وصول إعلان حقيقي.
+ * كل مساحة تظهر بعلامة «مساحة إعلانية»، والعلامة تبقى تحت الإعلان كعنوان صغير.
+ * الإعلان العريض (728) يُصغَّر تلقائياً ليدخل في شاشة الجوال.
  */
 window.ADS_CONFIG = {
   enabled: true,
@@ -24,8 +25,8 @@ window.ADS_CONFIG = {
   `,
   // إعلان داخل الصفحة — أسفل شبكة المنتجات (جوال وكمبيوتر)
   native: `
-    <script async fetchpriority="high" data-cfasync="false" src="https://bauval.org/21/ed42ceadc414710dc9ca5877d4279216"><\/script>
     <div id="container-ed42ceadc414710dc9ca5877d4279216"></div>
+    <script async fetchpriority="high" data-cfasync="false" src="https://bauval.org/21/ed42ceadc414710dc9ca5877d4279216"><\/script>
   `,
 };
 
@@ -33,54 +34,81 @@ window.ADS_CONFIG = {
   const config = window.ADS_CONFIG || {};
   if (!config.enabled) return;
 
-  // innerHTML لا ينفّذ <script>، لذلك نعيد إنشاء وسوم السكربت يدوياً.
+  // innerHTML لا ينفّذ <script>، لذلك نعيد إنشاء الوسوم يدوياً.
+  // نضيف العناصر العادية أولاً (مثل #container-...) ثم السكربتات،
+  // حتى يجد سكربت الإعلان مكانه جاهزاً في الصفحة.
   function injectHtml(target, html) {
     const parsed = new DOMParser().parseFromString(html, "text/html");
-    Array.from(parsed.body.childNodes).forEach((node) => {
+    const nodes = Array.from(parsed.body.childNodes);
+    const scripts = [];
+
+    nodes.forEach((node) => {
       if (node.tagName === "SCRIPT") {
-        const script = document.createElement("script");
-        Array.from(node.attributes).forEach((attr) => script.setAttribute(attr.name, attr.value));
-        script.textContent = node.textContent;
-        target.appendChild(script);
-      } else {
-        target.appendChild(document.importNode(node, true));
+        scripts.push(node);
+        return;
       }
+      target.appendChild(document.importNode(node, true));
+    });
+
+    scripts.forEach((node) => {
+      const script = document.createElement("script");
+      Array.from(node.attributes).forEach((attr) => script.setAttribute(attr.name, attr.value));
+      script.textContent = node.textContent;
+      target.appendChild(script);
     });
   }
 
-  function makePlaceholder(size) {
-    const box = document.createElement("div");
-    box.className = "ad-placeholder";
-    box.innerHTML = `<span>مساحة إعلانية</span><small>${size}</small>`;
-    return box;
-  }
+  const frames = [];
 
   /**
-   * يملأ مكان الإعلان بكود المزوّد، ويترك علامة واضحة إن لم يصل إعلان.
-   * العلامة تُزال تلقائياً بعد وصول إعلان حقيقي.
+   * يجهّز مكان الإعلان: صندوق بمقاس المزوّد يُصغَّر عند الحاجة،
+   * ثم عنوان «مساحة إعلانية» يبقى ظاهراً دائماً.
    */
-  function fill(id, html, size) {
+  function fill(id, html, width, height) {
     const target = document.getElementById(id);
     if (!target) return;
 
+    const frame = document.createElement("div");
+    frame.className = "ad-frame";
+
+    const scaler = document.createElement("div");
+    scaler.className = "ad-scaler";
+    scaler.style.width = width + "px";
+    scaler.style.height = height + "px";
+    frame.appendChild(scaler);
+
     const holder = document.createElement("div");
     holder.className = "ad-holder";
-    target.appendChild(holder);
+    scaler.appendChild(holder);
+
+    const note = document.createElement("div");
+    note.className = "ad-note";
+    note.textContent = "مساحة إعلانية · " + width + " × " + height;
+
+    target.appendChild(frame);
+    target.appendChild(note);
+    target.classList.add("has-ad");
+    if (!html) target.classList.add("ad-empty");
+
     if (html) injectHtml(holder, html);
 
-    target.classList.add("has-ad");
-    if (!html) return;
-
-    const placeholder = makePlaceholder(size);
-    target.appendChild(placeholder);
-    [2000, 5000, 9000].forEach((delay) => {
-      setTimeout(() => {
-        if (holder.offsetHeight >= 40) placeholder.remove();
-      }, delay);
-    });
+    const entry = { frame, scaler, width, height };
+    frames.push(entry);
+    fit(entry);
   }
 
-  fill("adRailLeft", config.left, "160 × 600");
-  fill("adRailRight", config.right, "160 × 600");
-  fill("adNative", config.native, "728 × 90");
+  // يصغّر إعلان المزوّد ليدخل داخل عرض الصفحة (مهم على الجوال).
+  function fit({ frame, scaler, width, height }) {
+    const available = frame.clientWidth || width;
+    const scale = Math.min(1, available / width);
+    frame.style.height = Math.round(height * scale) + "px";
+    scaler.style.transform = `translateX(-50%) scale(${scale})`;
+  }
+
+  fill("adRailLeft", config.left, 160, 600);
+  fill("adRailRight", config.right, 160, 600);
+  fill("adNative", config.native, 728, 90);
+
+  window.addEventListener("resize", () => frames.forEach(fit));
+  window.addEventListener("load", () => frames.forEach(fit));
 })();

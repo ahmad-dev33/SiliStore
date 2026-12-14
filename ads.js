@@ -143,7 +143,23 @@ window.ADS_CONFIG = {
     });
   }
 
+  // الإعلان العريض 728x90 فوق الفوتر: الكود مكتوب داخل index.html.
+  function setupWide() {
+    const slot = document.getElementById("adWide");
+    if (!slot) return;
+    const frame = slot.querySelector(".ad-frame");
+    const holder = slot.querySelector(".ad-holder");
+    if (!frame || !holder) return;
+    if (holder.innerHTML.trim() === "") {
+      slot.classList.add("ad-empty");
+      return;
+    }
+    slot.classList.add("has-ad", "has-code");
+    track(frame, 728, 90, 0);
+  }
+
   setupRails();
+  setupWide();
   fill("adNative", config.native, 728, 90, MOBILE_AD_MAX_HEIGHT);
   fill("adMobile", config.mobile, 300, 250, 0);
 

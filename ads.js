@@ -85,7 +85,7 @@ window.ADS_CONFIG = {
 
     const note = document.createElement("div");
     note.className = "ad-note";
-    note.textContent = "مساحة إعلانية · " + width + " × " + height;
+    note.textContent = html ? "مساحة إعلانية" : `مساحة إعلانية · ${width} × ${height}`;
 
     target.appendChild(frame);
     target.appendChild(note);

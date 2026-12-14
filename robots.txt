@@ -1,0 +1,7 @@
+User-agent: *
+Allow: /
+Disallow: /admin/
+Disallow: /admin
+Disallow: /worker/
+
+Sitemap: https://silistore.pages.dev/sitemap.xml

@@ -416,6 +416,23 @@ code {
 .feature-card h3 { margin: 0 0 0.5rem; font-size: 1.08rem; }
 .feature-card p { margin: 0; color: var(--muted); font-size: 0.94rem; }
 
+/* صفحة إتمام الطلب: مستوى ثانٍ يُفتح بعد اختيار منتج فقط. */
+.checkout-view {
+  position: fixed;
+  inset: 0;
+  z-index: 200;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  background: #fbf6f1;
+  padding: 1.25rem 0 3rem;
+}
+body.checkout-open { overflow: hidden; }
+.checkout-wrap { max-width: 720px; }
+.checkout-head { margin-bottom: 1.25rem; }
+.checkout-head h2 { margin: 0.85rem 0 0.5rem; font-size: clamp(1.6rem, 4vw, 2.1rem); }
+.checkout-head p { margin: 0; color: var(--muted); font-size: 0.95rem; }
+.order-form.is-sent > :not(.order-success) { display: none; }
+
 .order-grid {
   display: grid;
   grid-template-columns: 1fr 1fr;

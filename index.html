@@ -345,17 +345,11 @@
                 <span>المنتج</span>
                 <select name="product" id="productSelect" required></select>
               </label>
-              <label class="field">
+              <!-- المقاسات تُملأ من بيانات المنتج. تختفي للأجهزة. -->
+              <label class="field" id="sizeField">
                 <span>المقاس</span>
-                <select name="size" id="size" required>
-                  <option value="">اختاري المقاس</option>
-                  <option>XS</option>
-                  <option>S</option>
-                  <option>M</option>
-                  <option>L</option>
-                  <option>XL</option>
-                  <option>XXL</option>
-                </select>
+                <select name="size" id="size"></select>
+                <small class="field-hint" id="sizeHint"></small>
               </label>
             </div>
 
@@ -573,6 +567,6 @@
   <script src="ads.js?v=20261223"></script>
   <script src="account.js"></script>
   <script src="rewards.js"></script>
-  <script src="app.js?v=20261223"></script>
+  <script src="app.js?v=20261225"></script>
 </body>
 </html>

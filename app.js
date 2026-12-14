@@ -219,6 +219,16 @@ function escapeAttr(value) {
   return escapeHtml(value);
 }
 
+/* رابط صفحة المنتج الثابتة: /p/<slug>/ — نفس قاعدة المولد في p/*/index.html */
+function productPageSlug(product) {
+  return String(product.code || product.id || "")
+    .trim()
+    .toLowerCase()
+    .replace(/\+/g, "-plus")
+    .replace(/[^a-z0-9]+/g, "-")
+    .replace(/^-+|-+$/g, "");
+}
+
 function renderProducts() {
   const visible = activeCategory === "all" ? PRODUCTS : PRODUCTS.filter((p) => sectionOf(p) === activeCategory);
   if (!visible.length) {
@@ -257,6 +267,7 @@ function renderProducts() {
         <div class="product-actions">
           <button class="btn btn-primary btn-sm choose-product" data-product-id="${escapeAttr(product.id)}">اطلبي الآن</button>
           <a class="btn btn-ghost btn-sm" href="${getWhatsAppUrl(inquiryMessage)}" target="_blank" rel="noopener">استفسار</a>
+          <a class="btn btn-ghost btn-sm" href="/p/${productPageSlug(product)}/">التفاصيل</a>
         </div>
       </div>
     </article>

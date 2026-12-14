@@ -768,23 +768,32 @@ body.checkout-open { overflow: hidden; }
 }
 
 /* مساحة الإعلان تبقى ظاهرة حتى لو لم يصل إعلان من المزوّد. */
-.ad-placeholder {
+.ad-frame {
   width: 100%;
-  min-height: 90px;
-  display: grid;
-  place-content: center;
-  gap: 0.2rem;
-  text-align: center;
-  padding: 1rem;
-  border: 2px dashed rgba(139, 94, 75, 0.22);
+  position: relative;
+  overflow: hidden;
   border-radius: 12px;
-  background: rgba(255, 253, 250, 0.6);
-  color: #a2918a;
-  font-size: 0.8rem;
-  font-weight: 700;
 }
-.ad-placeholder small { font-weight: 500; font-size: 0.72rem; color: #b3a49d; }
-.ad-rail .ad-placeholder { min-height: 600px; }
+.ad-scaler {
+  position: absolute;
+  top: 0;
+  left: 50%;
+  transform: translateX(-50%) scale(1);
+  transform-origin: top center;
+}
+.ad-empty .ad-frame {
+  border: 2px dashed rgba(139, 94, 75, 0.22);
+  background: rgba(255, 253, 250, 0.6);
+}
+.ad-note {
+  font-size: 0.72rem;
+  font-weight: 700;
+  color: #a2918a;
+  text-align: center;
+  padding-top: 0.15rem;
+}
+.ad-rail .ad-frame { width: 160px; }
+.ad-rail .ad-note { font-size: 0.66rem; }
 
 /* ---------------- عرض الديرما رول المجاني ---------------- */
 .promo-bar {
@@ -1083,11 +1092,17 @@ body.checkout-open { overflow: hidden; }
 .order-foot { display: flex; justify-content: space-between; font-size: 0.82rem; color: var(--muted); }
 
 /* ---------------- أماكن الإعلانات ---------------- */
-.ad-slot { margin: 1.75rem auto 0; display: flex; justify-content: center; }
+.ad-slot {
+  margin: 1.75rem auto 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.35rem;
+  width: 100%;
+}
 .ad-slot:empty { display: none; }
 .ad-slot img { max-width: 100%; height: auto; border-radius: var(--radius-sm); }
-.ad-native { max-width: 728px; min-height: 90px; }
-.ad-native:empty { min-height: 0; }
+.ad-native { max-width: 728px; }
 
 /* صورة المنتج واسمه يفتحان السلة */
 .product-media[role="button"],

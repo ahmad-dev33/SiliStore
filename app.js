@@ -537,6 +537,8 @@ function setupForm() {
   }
 
   function dropMarker(lat, lng, focus) {
+    // نحفظ الإحداثيات دائماً، حتى لو لم تُحمّل الخريطة.
+    setLocation(lat, lng);
     if (!map || !window.L) return;
     if (marker) marker.setLatLng([lat, lng]);
     else {
@@ -547,7 +549,6 @@ function setupForm() {
       });
     }
     if (focus) map.setView([lat, lng], 15);
-    setLocation(lat, lng);
   }
 
   function initMap() {
@@ -574,26 +575,65 @@ function setupForm() {
     if (map) map.setView(MAP_START, 12);
   }
 
-  locateBtn?.addEventListener("click", () => {
+  async function geoPermissionState() {
+    try {
+      if (!navigator.permissions || !navigator.permissions.query) return "prompt";
+      const status = await navigator.permissions.query({ name: "geolocation" });
+      return status.state || "prompt";
+    } catch (error) {
+      return "prompt";
+    }
+  }
+
+  function resetLocateBtn() {
+    if (!locateBtn) return;
+    locateBtn.disabled = false;
+    locateBtn.textContent = "موقعي الحالي";
+  }
+
+  locateBtn?.addEventListener("click", async () => {
     if (!navigator.geolocation) {
       if (locationStatus) locationStatus.textContent = "المتصفح لا يدعم تحديد الموقع. اضغط على الخريطة بدلاً من ذلك.";
       return;
     }
     locateBtn.disabled = true;
     locateBtn.textContent = "جارٍ التحديد…";
-    if (locationStatus) locationStatus.textContent = "جارٍ الحصول على موقعك…";
+
+    // إن كان الإذن مقفلاً لا يظهر أي طلب إذن، فنشرح للمشتري كيف يفتحه.
+    const state = await geoPermissionState();
+    if (state === "denied") {
+      if (locationStatus) {
+        locationStatus.textContent =
+          "إذن الموقع مقفل لهذا الموقع. من المتصفح: رمز القفل ← الموقع ← السماح، ثم اضغط الزر مرة أخرى. أو اضغط على الخريطة.";
+      }
+      resetLocateBtn();
+      return;
+    }
+    if (locationStatus) {
+      locationStatus.textContent =
+        state === "prompt"
+          ? "سيطلب المتصفح إذن الموقع. اضغط «سماح» ليصل المندوب إليك بدقة."
+          : "جارٍ الحصول على موقعك…";
+    }
+
     navigator.geolocation.getCurrentPosition(
       (pos) => {
         dropMarker(pos.coords.latitude, pos.coords.longitude, true);
-        locateBtn.disabled = false;
-        locateBtn.textContent = "موقعي الحالي";
+        resetLocateBtn();
       },
-      () => {
-        if (locationStatus) locationStatus.textContent = "تعذر تحديد موقعك. اسمح بالموقع أو اضغط على الخريطة.";
-        locateBtn.disabled = false;
-        locateBtn.textContent = "موقعي الحالي";
+      (error) => {
+        const code = error && error.code;
+        if (locationStatus) {
+          locationStatus.textContent =
+            code === 1
+              ? "رفضت إذن الموقع. افتح رمز القفل في المتصفح ← الموقع ← السماح، ثم أعد المحاولة. أو اضغط على الخريطة."
+              : code === 2
+                ? "الموقع غير متاح في الجهاز. شغّل خدمة الموقع (GPS) في الجوال، ثم أعد المحاولة. أو اضغط على الخريطة."
+                : "تأخر تحديد الموقع. أعد المحاولة في مكان مكشوف، أو اضغط على الخريطة.";
+        }
+        resetLocateBtn();
       },
-      { enableHighAccuracy: true, timeout: 10000 },
+      { enableHighAccuracy: true, timeout: 20000, maximumAge: 60000 },
     );
   });
 

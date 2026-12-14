@@ -1,10 +1,10 @@
 /**
  * إعلانات الموقع — ثلاثة أماكن جاهزة:
- *   left / right : شريط جانبي 160x600 (على الكمبيوتر فقط، بعيد عن المحتوى والأزرار)
+ *   left / right : شريط جانبي 160x600 (على الشاشات العريضة فقط)
  *   native       : إعلان أسفل شبكة المنتجات (يظهر على الجوال والكمبيوتر)
  *
  * الصق كود المزوّد (Adsterra وغيره) كما هو داخل علامتي الاقتباس، ثم اجعل enabled = true.
- * المكان الفارغ لا يظهر.
+ * المساحة تظهر دائماً بعلامة «مساحة إعلانية»، وتُخفى العلامة وحدها بعد وصول إعلان حقيقي.
  */
 window.ADS_CONFIG = {
   enabled: true,
@@ -31,6 +31,7 @@ window.ADS_CONFIG = {
 
 (function () {
   const config = window.ADS_CONFIG || {};
+  if (!config.enabled) return;
 
   // innerHTML لا ينفّذ <script>، لذلك نعيد إنشاء وسوم السكربت يدوياً.
   function injectHtml(target, html) {
@@ -47,15 +48,39 @@ window.ADS_CONFIG = {
     });
   }
 
-  function fill(id, html) {
-    const target = document.getElementById(id);
-    if (!target || !html) return;
-    injectHtml(target, html);
-    target.classList.add("has-ad");
+  function makePlaceholder(size) {
+    const box = document.createElement("div");
+    box.className = "ad-placeholder";
+    box.innerHTML = `<span>مساحة إعلانية</span><small>${size}</small>`;
+    return box;
   }
 
-  if (!config.enabled) return;
-  fill("adRailLeft", config.left);
-  fill("adRailRight", config.right);
-  fill("adNative", config.native);
+  /**
+   * يملأ مكان الإعلان بكود المزوّد، ويترك علامة واضحة إن لم يصل إعلان.
+   * العلامة تُزال تلقائياً بعد وصول إعلان حقيقي.
+   */
+  function fill(id, html, size) {
+    const target = document.getElementById(id);
+    if (!target) return;
+
+    const holder = document.createElement("div");
+    holder.className = "ad-holder";
+    target.appendChild(holder);
+    if (html) injectHtml(holder, html);
+
+    target.classList.add("has-ad");
+    if (!html) return;
+
+    const placeholder = makePlaceholder(size);
+    target.appendChild(placeholder);
+    [2000, 5000, 9000].forEach((delay) => {
+      setTimeout(() => {
+        if (holder.offsetHeight >= 40) placeholder.remove();
+      }, delay);
+    });
+  }
+
+  fill("adRailLeft", config.left, "160 × 600");
+  fill("adRailRight", config.right, "160 × 600");
+  fill("adNative", config.native, "728 × 90");
 })();

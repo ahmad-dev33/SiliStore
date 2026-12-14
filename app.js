@@ -32,7 +32,35 @@ const siteSubmitBtn = document.getElementById("siteSubmit");
 const menuToggle = document.getElementById("menuToggle");
 const navLinks = document.getElementById("navLinks");
 const categoryFilters = document.getElementById("categoryFilters");
+const checkoutView = document.getElementById("checkoutView");
+const checkoutBack = document.getElementById("checkoutBack");
 let activeCategory = "all";
+
+/**
+ * نموذج الطلب في مستوى ثانٍ: لا يظهر إلا بعد اختيار منتج،
+ * ويعود الزائر إلى المنتجات من زر الرجوع أو زر Escape.
+ */
+function openCheckout() {
+  if (!checkoutView) return;
+  document.getElementById("orderForm")?.classList.remove("is-sent");
+  checkoutView.classList.remove("hidden");
+  document.body.classList.add("checkout-open");
+  checkoutView.scrollTop = 0;
+  window.dispatchEvent(new Event("sili-checkout-open"));
+}
+
+function closeCheckout() {
+  if (!checkoutView) return;
+  checkoutView.classList.add("hidden");
+  document.body.classList.remove("checkout-open");
+  const products = document.getElementById("products");
+  if (products) products.scrollIntoView({ behavior: "smooth", block: "start" });
+}
+
+checkoutBack?.addEventListener("click", closeCheckout);
+document.addEventListener("keydown", (event) => {
+  if (event.key === "Escape" && checkoutView && !checkoutView.classList.contains("hidden")) closeCheckout();
+});
 
 function formatPrice(price) {
   const num = Number(price);
@@ -202,8 +230,6 @@ function renderProducts() {
   });
 }
 
-/* الطلب السريع بضغطة واحدة. يضبطه setupForm. */
-let quickSend = null;
 /* المنتج الذي اختاره الزائر قبل إنشاء الحساب — يُستكمل بعد التسجيل. */
 let pendingProduct = "";
 
@@ -226,15 +252,12 @@ function chooseProduct(productId) {
     return;
   }
 
-  const size = rememberedSize();
-  if (size && quickSend) {
-    quickSend(productId, size);
-    return;
-  }
-
-  document.getElementById("order")?.scrollIntoView({ behavior: "smooth", block: "start" });
-  setFeedback("اختاري المقاس ثم اضغطي «تأكيد الطلب». بعد أول طلب يُرسل طلبك التالي بضغطة واحدة.", "");
-  document.getElementById("size")?.focus({ preventScroll: true });
+  /* لا طلب سريع: كل طلب يفتح صفحة الإتمام ليسأل عن المقاس وموقع التوصيل. */
+  openCheckout();
+  const savedSize = rememberedSize();
+  const sizeSelect = document.getElementById("size");
+  if (savedSize && sizeSelect) sizeSelect.value = savedSize;
+  setFeedback("اختاري المقاس، وحدّدي موقع التوصيل على الخريطة، ثم اضغطي «تأكيد الطلب».", "");
 }
 
 function renderProductSelect() {
@@ -273,6 +296,10 @@ function validateForm(data) {
   if (!data.phone) return "يرجى كتابة رقم الجوال.";
   if (!data.productId) return "يرجى اختيار المنتج.";
   if (!data.size) return "يرجى اختيار المقاس.";
+  /* الموقع مطلوب لكل طلب، حتى لا يُعتمد عنوان قديم أو عنوان شخص آخر. */
+  if (!data.location) {
+    return "حدّدي موقع التوصيل: اضغطي «موقعي الحالي» أو اضغطي على الخريطة. هذا ضروري ليصل المندوب إلى المكان الصحيح.";
+  }
   return "";
 }
 
@@ -478,8 +505,8 @@ function setupAccountPrefill() {
       pendingProduct = "";
       productSelect.value = id;
       productSelect.dispatchEvent(new Event("change"));
-      document.getElementById("order")?.scrollIntoView({ behavior: "smooth", block: "start" });
-      setFeedback("حسابك جاهز. اختاري المقاس ثم أكدي الطلب.", "");
+      openCheckout();
+      setFeedback("حسابك جاهز. اختاري المقاس وحدّدي موقع التوصيل ثم أكدي الطلب.", "");
       document.getElementById("size")?.focus({ preventScroll: true });
     }
   };
@@ -563,7 +590,14 @@ function setupForm() {
       .addTo(map);
     map.on("click", (event) => dropMarker(event.latlng.lat, event.latlng.lng));
   }
-  initMap();
+
+  /* الخريطة تُنشأ عند فتح صفحة الإتمام، لأنها تكون مخفية قبل ذلك. */
+  window.addEventListener("sili-checkout-open", () => {
+    initMap();
+    setTimeout(() => {
+      if (map) map.invalidateSize();
+    }, 80);
+  });
 
   function resetMap() {
     if (marker && map) {
@@ -591,6 +625,44 @@ function setupForm() {
     locateBtn.textContent = "موقعي الحالي";
   }
 
+  let geoAttempt = 0;
+
+  function showGeoError(error) {
+    if (!locationStatus) return;
+    const code = error && error.code;
+    locationStatus.textContent =
+      code === 1
+        ? "رفضت إذن الموقع. افتح رمز القفل في المتصفح ← الموقع ← السماح، ثم أعد المحاولة. أو اضغط على الخريطة."
+        : code === 2
+          ? "الموقع غير متاح في الجهاز. شغّل خدمة الموقع (GPS) من إعدادات الجوال، ثم أعد المحاولة. أو اضغط على الخريطة."
+          : "تأخر تحديد الموقع. أعد المحاولة في مكان مكشوف، أو اضغط على الخريطة.";
+  }
+
+  /* محاولة أولى بدقة عالية، ثم محاولة عبر الشبكة إن كان GPS مغلقاً. */
+  function requestLocation() {
+    navigator.geolocation.getCurrentPosition(
+      (pos) => {
+        geoAttempt = 0;
+        dropMarker(pos.coords.latitude, pos.coords.longitude, true);
+        resetLocateBtn();
+      },
+      (error) => {
+        if (geoAttempt === 0 && error && error.code !== 1) {
+          geoAttempt = 1;
+          if (locationStatus) locationStatus.textContent = "الموقع الدقيق غير متاح. نحاول مرة أخرى…";
+          setTimeout(requestLocation, 300);
+          return;
+        }
+        geoAttempt = 0;
+        showGeoError(error);
+        resetLocateBtn();
+      },
+      geoAttempt === 0
+        ? { enableHighAccuracy: true, timeout: 12000, maximumAge: 0 }
+        : { enableHighAccuracy: false, timeout: 20000, maximumAge: 0 },
+    );
+  }
+
   locateBtn?.addEventListener("click", async () => {
     if (!navigator.geolocation) {
       if (locationStatus) locationStatus.textContent = "المتصفح لا يدعم تحديد الموقع. اضغط على الخريطة بدلاً من ذلك.";
@@ -616,25 +688,8 @@ function setupForm() {
           : "جارٍ الحصول على موقعك…";
     }
 
-    navigator.geolocation.getCurrentPosition(
-      (pos) => {
-        dropMarker(pos.coords.latitude, pos.coords.longitude, true);
-        resetLocateBtn();
-      },
-      (error) => {
-        const code = error && error.code;
-        if (locationStatus) {
-          locationStatus.textContent =
-            code === 1
-              ? "رفضت إذن الموقع. افتح رمز القفل في المتصفح ← الموقع ← السماح، ثم أعد المحاولة. أو اضغط على الخريطة."
-              : code === 2
-                ? "الموقع غير متاح في الجهاز. شغّل خدمة الموقع (GPS) في الجوال، ثم أعد المحاولة. أو اضغط على الخريطة."
-                : "تأخر تحديد الموقع. أعد المحاولة في مكان مكشوف، أو اضغط على الخريطة.";
-        }
-        resetLocateBtn();
-      },
-      { enableHighAccuracy: true, timeout: 20000, maximumAge: 60000 },
-    );
+    geoAttempt = 0;
+    requestLocation();
   });
 
   clearMapBtn?.addEventListener("click", resetMap);
@@ -667,6 +722,7 @@ function setupForm() {
         <p class="account-note">أرسلنا تفاصيل الطلب إلى واتساب المتجر وإلى بريده. الدفع عند التسليم.</p>
       </div>`;
     successBox.classList.remove("hidden");
+    orderForm?.classList.add("is-sent");
     successBox.scrollIntoView({ behavior: "smooth", block: "center" });
   }
 
@@ -694,29 +750,6 @@ function setupForm() {
     window.SiliAccount?.refresh();
     return true;
   }
-
-  /** طلب بضغطة واحدة لعميل مسجّل: يملأ النموذج من حسابه ومقاسه المحفوظ ثم يرسل. */
-  quickSend = async (productId, size) => {
-    productSelect.value = String(productId);
-    productSelect.dispatchEvent(new Event("change"));
-    const sizeSelect = document.getElementById("size");
-    if (sizeSelect) sizeSelect.value = size;
-    applyAccountProfile(window.SiliAccount?.profile);
-    const data = readForm();
-    const error = validateForm(data);
-    if (error) {
-      setFeedback(error, "error");
-      return false;
-    }
-    const ok = await sendOrder(data);
-    if (ok) {
-      orderForm.reset();
-      resetMap();
-      applyAccountProfile(window.SiliAccount?.profile);
-      applyLastContact();
-    }
-    return ok;
-  };
 
   orderForm.addEventListener("submit", async (event) => {
     event.preventDefault();

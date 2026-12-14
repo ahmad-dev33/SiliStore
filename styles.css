@@ -1113,6 +1113,37 @@ body.checkout-open { overflow: hidden; }
 .ad-slot:empty { display: none; }
 .ad-slot img { max-width: 100%; height: auto; border-radius: var(--radius-sm); }
 .ad-banner { max-width: 300px; }
+/* إعلان داخل رسالة تأكيد الطلب */
+.order-ad:empty { display: none; }
+.order-ad {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.35rem;
+  margin-top: 0.4rem;
+  padding-top: 0.7rem;
+  border-top: 1px solid rgba(90, 63, 53, 0.1);
+}
+
+/* شارة سلسلة الدخول في الشريط العلوي */
+.streak-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.25rem;
+  padding: 0.45rem 0.8rem;
+  border-radius: 999px;
+  border: 1px solid rgba(139, 94, 75, 0.22);
+  background: linear-gradient(180deg, #fff8f2, #fbeadf);
+  color: var(--primary-deep);
+  font-size: 0.85rem;
+  font-weight: 700;
+  flex-shrink: 0;
+  text-decoration: none;
+  transition: var(--transition);
+}
+.streak-chip b { font-size: 0.95rem; }
+.streak-chip-sep { color: var(--muted); font-weight: 600; }
+.streak-chip:hover, .streak-chip:focus-visible { background: #fff; border-color: rgba(139, 94, 75, 0.4); }
 /* إعلان عريض 728x90 فوق الفوتر */
 .ad-wide {
   max-width: 760px;
@@ -1122,6 +1153,10 @@ body.checkout-open { overflow: hidden; }
 
 @media (max-width: 719px) {
   .ad-slot { margin-top: 1rem; }
+  .streak-chip { padding: 0.4rem 0.6rem; font-size: 0.78rem; }
+}
+@media (max-width: 420px) {
+  .streak-chip-sep { display: none; }
 }
 
 /* صورة المنتج واسمه يفتحان السلة */

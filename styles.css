@@ -118,22 +118,30 @@ code {
 .menu-toggle {
   display: none;
   width: 44px; height: 44px;
-  border: 1px solid var(--line);
+  border: 1px solid rgba(90, 63, 53, 0.22);
   background: var(--surface-strong);
   border-radius: 12px;
   cursor: pointer;
   padding: 10px;
   flex-direction: column;
+  align-items: center;
   justify-content: center;
   gap: 5px;
+  flex-shrink: 0;
+  color: var(--text);
 }
 .menu-toggle span {
   display: block;
+  width: 100%;
+  min-width: 20px;
   height: 2px;
-  background: var(--text);
+  background: currentColor;
   border-radius: 2px;
   transition: transform var(--transition), opacity var(--transition);
 }
+.menu-toggle[aria-expanded="true"] span:nth-child(1) { transform: translateY(7px) rotate(45deg); }
+.menu-toggle[aria-expanded="true"] span:nth-child(2) { opacity: 0; }
+.menu-toggle[aria-expanded="true"] span:nth-child(3) { transform: translateY(-7px) rotate(-45deg); }
 
 .hero {
   padding: 5rem 0 3.5rem;

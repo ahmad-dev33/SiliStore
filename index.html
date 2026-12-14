@@ -13,7 +13,7 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;500;600;700;800&family=Tajawal:wght@400;500;700;800&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/leaflet@1.9.4/dist/leaflet.css">
-  <link rel="stylesheet" href="styles.css?v=20261214">
+  <link rel="stylesheet" href="styles.css?v=20261215">
   <style>
     #preloader{position:fixed;inset:0;z-index:9999;display:grid;place-items:center;background:#fcf8f5;transition:opacity .45s ease,visibility .45s ease}
     #preloader.hidden{opacity:0;visibility:hidden;pointer-events:none}
@@ -339,6 +339,39 @@
               <textarea name="notes" id="notes" rows="4" placeholder="مثلاً: اللون المفضل، وقت التواصل، أو أي استفسار"></textarea>
             </label>
 
+            <div class="field">
+              <span>طريقة الدفع</span>
+              <div class="pay-options">
+                <label class="pay-option">
+                  <input type="radio" name="payment" value="cod" checked>
+                  <span>
+                    <strong>الدفع عند الاستلام</strong>
+                    <small>تدفعين للمندوب نقداً عند وصول الطلب.</small>
+                  </span>
+                </label>
+                <label class="pay-option">
+                  <input type="radio" name="payment" value="shamcash">
+                  <span>
+                    <strong>شام كاش</strong>
+                    <small>تحويل إلى محفظة المتجر قبل الإرسال.</small>
+                  </span>
+                </label>
+              </div>
+            </div>
+
+            <div class="pay-panel hidden" id="shamPanel">
+              <img src="assets/sham-cash-qr.webp" alt="رمز QR لمحفظة شام كاش" loading="lazy">
+              <div class="pay-panel-body">
+                <p>امسحي الرمز بتطبيق شام كاش، أو حوّلي إلى رقم المحفظة:</p>
+                <code id="shamWallet">239f936f33074d52810ebbe250cf6d15</code>
+                <p class="pay-panel-name">اسم المستلم: ahmad aldana</p>
+                <div class="form-actions">
+                  <button type="button" class="btn btn-ghost btn-sm" id="copyWallet">نسخ رقم المحفظة</button>
+                </div>
+                <small>بعد التحويل أرسلي صورة الإشعار على واتساب المتجر، ثم اضغطي «تأكيد الطلب».</small>
+              </div>
+            </div>
+
             <div class="wallet-row hidden" id="walletRow">
               <label>
                 <input type="checkbox" id="useWallet" checked>
@@ -469,6 +502,6 @@
   <script src="ads.js?v=20261214"></script>
   <script src="account.js"></script>
   <script src="rewards.js"></script>
-  <script src="app.js"></script>
+  <script src="app.js?v=20261214"></script>
 </body>
 </html>

@@ -505,6 +505,9 @@ body.checkout-open { overflow: hidden; }
   grid-template-columns: 1fr 1fr;
   gap: 1rem;
 }
+/* صف فيه حقل واحد فقط (مثل منتج بلا مقاسات) يمتد بعرض الصف. */
+.form-row.row-single > .field { grid-column: 1 / -1; }
+.field-hint { color: var(--muted); font-size: 0.8rem; font-weight: 500; }
 .field { display: flex; flex-direction: column; gap: 0.45rem; }
 .field span { font-size: 0.9rem; font-weight: 700; color: #433733; }
 .field input, .field select, .field textarea {

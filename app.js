@@ -339,6 +339,7 @@ function syncSizeField() {
   const previous = select.value;
 
   field.classList.toggle("hidden", !hasSizes);
+  field.closest(".form-row")?.classList.toggle("row-single", !hasSizes);
   select.required = hasSizes;
   select.innerHTML = hasSizes
     ? `<option value="">اختاري المقاس</option>${sizes.map((s) => `<option>${escapeHtml(s)}</option>`).join("")}`

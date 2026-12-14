@@ -90,7 +90,8 @@ window.ADS_CONFIG = {
     target.appendChild(frame);
     target.appendChild(note);
     target.classList.add("has-ad");
-    if (!html) target.classList.add("ad-empty");
+    if (html) target.classList.add("has-code");
+    else target.classList.add("ad-empty");
 
     if (html) injectHtml(holder, html);
 

@@ -79,6 +79,56 @@ function getWhatsAppUrl(message) {
   return `https://wa.me/${STORE.whatsappNumber}?text=${text}`;
 }
 
+/* محفظة شام كاش الخاصة بالمتجر — رقم ثابت يُنسخ للعميل. */
+const SHAM_WALLET = "239f936f33074d52810ebbe250cf6d15";
+
+function paymentLabel(value) {
+  return value === "shamcash" ? "شام كاش (تحويل إلى المحفظة)" : "الدفع عند الاستلام";
+}
+
+function successPaymentNote(value) {
+  return value === "shamcash"
+    ? `حوّلي المبلغ إلى محفظة شام كاش ${SHAM_WALLET} وأرسلي صورة الإشعار على واتساب.`
+    : "الدفع عند التسليم.";
+}
+
+/** يبدّل بين الدفع عند الاستلام وشام كاش، ويجهّز زر نسخ رقم المحفظة. */
+function setupPayment() {
+  const panel = document.getElementById("shamPanel");
+  const radios = document.querySelectorAll('input[name="payment"]');
+  if (!panel || !radios.length) return;
+
+  const sync = () => {
+    const chosen = document.querySelector('input[name="payment"]:checked');
+    panel.classList.toggle("hidden", !chosen || chosen.value !== "shamcash");
+  };
+  radios.forEach((radio) => radio.addEventListener("change", sync));
+  orderForm?.addEventListener("reset", () => setTimeout(sync, 0));
+  sync();
+
+  document.getElementById("copyWallet")?.addEventListener("click", async (event) => {
+    const button = event.currentTarget;
+    let copied = false;
+    try {
+      await navigator.clipboard.writeText(SHAM_WALLET);
+      copied = true;
+    } catch (error) {
+      const helper = document.createElement("textarea");
+      helper.value = SHAM_WALLET;
+      document.body.appendChild(helper);
+      helper.select();
+      copied = document.execCommand("copy");
+      helper.remove();
+    }
+    button.textContent = copied ? "تم النسخ" : "انسخي الرقم يدوياً";
+    setTimeout(() => {
+      button.textContent = "نسخ رقم المحفظة";
+    }, 2000);
+  });
+}
+
+setupPayment();
+
 function buildOrderMessage(data) {
   const lines = [
     `مرحباً، أرغب في طلب من متجر ${STORE.name}:`,
@@ -91,6 +141,7 @@ function buildOrderMessage(data) {
     `المدينة/العنوان: ${data.address || "غير محدد"}`,
     `الموقع: ${data.location || "غير محدد"}`,
     `ملاحظات: ${data.notes || "لا يوجد"}`,
+    `طريقة الدفع: ${paymentLabel(data.payment)}`,
   ];
   if (data.discount) {
     lines.push(`خصم المحفظة: ${data.discount} ${STORE.currency}`);
@@ -286,6 +337,7 @@ function readForm() {
     address: String(formData.get("address") || "").trim(),
     location: String(formData.get("location") || document.getElementById("location")?.value || "").trim(),
     notes: String(formData.get("notes") || "").trim(),
+    payment: String(formData.get("payment") || "cod"),
     hasGift: hasGiftFor(String(formData.get("product") || "").trim()),
     useWallet: document.getElementById("useWallet") ? document.getElementById("useWallet").checked : true,
   };
@@ -354,7 +406,7 @@ async function submitToSite(data) {
       email: data.email,
       address: data.address,
       location: data.location,
-      note: data.notes,
+      note: [paymentLabel(data.payment), data.notes].filter(Boolean).join(" | "),
       items: [
         {
           id: data.productId,
@@ -719,7 +771,7 @@ function setupForm() {
             : ""
         }
         ${fallback}
-        <p class="account-note">أرسلنا تفاصيل الطلب إلى واتساب المتجر وإلى بريده. الدفع عند التسليم.</p>
+        <p class="account-note">أرسلنا تفاصيل الطلب إلى واتساب المتجر وإلى بريده. ${escapeHtml(successPaymentNote(data.payment))}</p>
       </div>`;
     successBox.classList.remove("hidden");
     orderForm?.classList.add("is-sent");

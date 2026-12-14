@@ -457,6 +457,10 @@ function renderProducts() {
     const safeImage = escapeHtml(product.image || "");
     const tags = Array.isArray(product.tags) ? product.tags : String(product.tags || "").split(",").map((t) => t.trim()).filter(Boolean);
     const tagsHtml = tags.length ? `<div class="tags-row">${tags.map((t) => `<span class="tag-chip">${escapeHtml(t)}</span>`).join("")}</div>` : "";
+    const sizeList = Array.isArray(product.sizes) ? product.sizes.filter(Boolean) : [];
+    const sizesHtml = `<div class="tags-row">${sizeList.length
+      ? sizeList.map((s) => `<span class="tag-chip">${escapeHtml(s)}</span>`).join("")
+      : `<span class="tag-chip">بلا مقاسات</span>`}</div>`;
     const sectionLabel = product.section ? `<span class="section-pill">${escapeHtml(product.section)}</span>` : "";
     const price = Number(product.price) || 0;
     const priceLabel = price > 0 ? String(price) : "تواصل للسعر";
@@ -469,6 +473,7 @@ function renderProducts() {
               <strong>${safeCode ? `<span style="color:#8b5e4b">${safeCode}</span> - ` : ""}${safeName}</strong>
               <span>${safeDesc}</span>
               ${tagsHtml}
+              ${sizesHtml}
             </div>
           </div>
         </td>
@@ -509,6 +514,7 @@ function fillForm(product) {
   document.getElementById("name").value = product.name || "";
   document.getElementById("price").value = product.price ?? "";
   document.getElementById("badge").value = product.badge || "";
+  document.getElementById("sizes").value = Array.isArray(product.sizes) ? product.sizes.join("، ") : product.sizes || "";
   document.getElementById("section").value = product.section || "";
   document.getElementById("tags").value = Array.isArray(product.tags) ? product.tags.join("، ") : product.tags || "";
   imageInput.value = product.image || "";
@@ -535,6 +541,7 @@ function readProductForm() {
     name: document.getElementById("name").value.trim(),
     price: Number(document.getElementById("price").value),
     badge: document.getElementById("badge").value.trim(),
+    sizes: document.getElementById("sizes").value.split(/[،,]/).map((s) => s.trim()).filter(Boolean),
     image: imageInput.value.trim(),
     description: document.getElementById("description").value.trim(),
     available: document.getElementById("available").checked,

@@ -1104,11 +1104,10 @@ body.checkout-open { overflow: hidden; }
 .ad-slot img { max-width: 100%; height: auto; border-radius: var(--radius-sm); }
 .ad-native { max-width: 728px; }
 
-/* إعلان الجوال 300x250 يظهر على الشاشات الصغيرة بدل الإعلان العريض. */
+/* إعلان الجوال 300x250: يظهر فقط بعد وضع كود في ads.js */
 .ad-mobile { display: none; max-width: 300px; }
 @media (max-width: 719px) {
-  .ad-native { display: none; }
-  .ad-mobile { display: flex; }
+  .ad-mobile.has-code { display: flex; }
 }
 
 /* صورة المنتج واسمه يفتحان السلة */

@@ -763,9 +763,28 @@ body.checkout-open { overflow: hidden; }
 }
 .ad-rail-left { left: 10px; }
 .ad-rail-right { right: 10px; }
-@media (min-width: 1480px) {
+@media (min-width: 1560px) {
   .ad-rail.has-ad { display: block; }
 }
+
+/* مساحة الإعلان تبقى ظاهرة حتى لو لم يصل إعلان من المزوّد. */
+.ad-placeholder {
+  width: 100%;
+  min-height: 90px;
+  display: grid;
+  place-content: center;
+  gap: 0.2rem;
+  text-align: center;
+  padding: 1rem;
+  border: 2px dashed rgba(139, 94, 75, 0.22);
+  border-radius: 12px;
+  background: rgba(255, 253, 250, 0.6);
+  color: #a2918a;
+  font-size: 0.8rem;
+  font-weight: 700;
+}
+.ad-placeholder small { font-weight: 500; font-size: 0.72rem; color: #b3a49d; }
+.ad-rail .ad-placeholder { min-height: 600px; }
 
 /* ---------------- عرض الديرما رول المجاني ---------------- */
 .promo-bar {

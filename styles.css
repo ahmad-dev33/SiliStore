@@ -1195,6 +1195,56 @@ body.checkout-open { overflow: hidden; }
 .wallet-row { background: #fbf6f1; border-radius: 14px; padding: 0.85rem 1rem; font-size: 0.92rem; }
 .wallet-row label { display: flex; align-items: center; gap: 0.6rem; cursor: pointer; }
 .wallet-row input { width: 18px; height: 18px; accent-color: var(--primary); }
+
+/* ---------------- طرق الدفع ---------------- */
+.pay-options { display: grid; gap: 0.6rem; margin-top: 0.5rem; }
+@media (min-width: 640px) {
+  .pay-options { grid-template-columns: 1fr 1fr; }
+}
+.pay-option {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.65rem;
+  padding: 0.85rem 1rem;
+  border: 1px solid #e6dcd3;
+  border-radius: 14px;
+  background: #fffdfa;
+  cursor: pointer;
+}
+.pay-option input { width: 18px; height: 18px; margin-top: 0.15rem; accent-color: var(--primary); }
+.pay-option strong { display: block; font-size: 0.95rem; color: var(--primary-deep); }
+.pay-option small { display: block; font-size: 0.82rem; color: var(--muted); margin-top: 0.15rem; }
+.pay-option:has(input:checked) { border-color: var(--primary); background: #fbf6f1; }
+
+.pay-panel {
+  display: grid;
+  gap: 1rem;
+  align-items: start;
+  padding: 1rem;
+  border: 1px dashed rgba(139, 94, 75, 0.35);
+  border-radius: 16px;
+  background: #fbf6f1;
+}
+@media (min-width: 560px) {
+  .pay-panel { grid-template-columns: 200px 1fr; }
+}
+.pay-panel img { width: 200px; max-width: 100%; border-radius: 12px; background: #fff; }
+.pay-panel-body { display: grid; gap: 0.5rem; }
+.pay-panel-body p { margin: 0; font-size: 0.9rem; color: var(--text); }
+.pay-panel-body code {
+  display: block;
+  padding: 0.55rem 0.7rem;
+  border-radius: 10px;
+  background: #fff;
+  border: 1px solid #e6dcd3;
+  font-size: 0.86rem;
+  word-break: break-all;
+  color: var(--primary-deep);
+}
+.pay-panel-name { font-weight: 700; }
+.pay-panel small { color: var(--muted); font-size: 0.82rem; }
+.pay-panel .form-actions { margin: 0; }
+.pay-panel.hidden { display: none; }
 @media (max-width: 640px) {
   .rewards-top { grid-template-columns: 1fr; }
   .reward-task { flex-direction: column; align-items: stretch; }

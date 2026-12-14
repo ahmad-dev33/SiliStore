@@ -1113,6 +1113,12 @@ body.checkout-open { overflow: hidden; }
 .ad-slot:empty { display: none; }
 .ad-slot img { max-width: 100%; height: auto; border-radius: var(--radius-sm); }
 .ad-native { max-width: 728px; }
+/* إعلان عريض 728x90 فوق الفوتر */
+.ad-wide {
+  max-width: 728px;
+  margin: 2rem auto;
+  padding-inline: 1rem;
+}
 
 /* إعلان الجوال 300x250: يظهر فقط بعد وضع كود في ads.js */
 .ad-mobile { display: none; max-width: 300px; }

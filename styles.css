@@ -562,6 +562,37 @@ body.checkout-open { overflow: hidden; }
 .footer-links { list-style: none; padding: 0; margin: 0; display: grid; gap: 0.6rem; }
 .footer-links a { color: #c9bab2; transition: color var(--transition); }
 .footer-links a:hover { color: #fff; }
+/* روابط المنتجات الثابتة في التذييل — تساعد محركات البحث على الوصول لكل صفحة منتج */
+.footer-products {
+  padding: 1.75rem 0 0.5rem;
+  border-top: 1px solid rgba(255,255,255,0.08);
+  margin-top: 2rem;
+}
+.footer-products h3 { margin: 0 0 1rem; font-size: 1.05rem; color: #fff; }
+.footer-product-group { margin-bottom: 1rem; }
+.footer-product-group h4 {
+  margin: 0 0 0.45rem;
+  font-size: 0.82rem;
+  font-weight: 700;
+  color: #a99991;
+  letter-spacing: 0.02em;
+}
+.footer-products-list {
+  list-style: none;
+  padding: 0;
+  margin: 0;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.35rem 1.1rem;
+}
+.footer-products-list a {
+  color: #c9bab2;
+  font-size: 0.86rem;
+  text-decoration: none;
+  transition: color var(--transition);
+}
+.footer-products-list a:hover { color: #fff; }
+
 .footer-bottom {
   padding: 1.25rem 0 2rem;
   border-top: 1px solid rgba(255,255,255,0.08);

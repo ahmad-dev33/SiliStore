@@ -78,8 +78,11 @@ window.ADS_CONFIG = {
     frames.push(entry);
     fit(entry);
 
-    if (typeof ResizeObserver === "function" && holder) {
-      new ResizeObserver(() => fit(entry)).observe(holder);
+    if (typeof ResizeObserver === "function") {
+      // نراقب مكان الإعلان أيضاً: عرض الحاوية يتغيّر عند تدوير الجوال أو تغيير المقاس.
+      const observer = new ResizeObserver(() => fit(entry));
+      if (holder) observer.observe(holder);
+      observer.observe(frame);
     }
     [800, 2000, 4000, 8000].forEach((delay) => setTimeout(() => fit(entry), delay));
     return entry;

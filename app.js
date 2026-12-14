@@ -307,8 +307,49 @@ function chooseProduct(productId) {
   openCheckout();
   const savedSize = rememberedSize();
   const sizeSelect = document.getElementById("size");
-  if (savedSize && sizeSelect) sizeSelect.value = savedSize;
+  if (savedSize && sizeSelect && productSizes(productId).includes(savedSize)) sizeSelect.value = savedSize;
   setFeedback("اختاري المقاس، وحدّدي موقع التوصيل على الخريطة، ثم اضغطي «تأكيد الطلب».", "");
+}
+
+/* المقاسات التي تُطلب من البيانات: قائمة لكل منتج يحددها الأدمن. */
+const NO_SIZE_WORDS = /اجهزة|أجهزة|جهاز|العناية بالبشرة/;
+const DEFAULT_SIZES = ["S", "M", "L", "XL", "XXL"];
+
+function productSizes(productId) {
+  const product = PRODUCTS.find((p) => String(p.id) === String(productId));
+  if (!product) return [];
+  if (Array.isArray(product.sizes)) return product.sizes.map((s) => String(s).trim()).filter(Boolean);
+  /* منتج قديم بلا قائمة مقاسات: الأجهزة بلا مقاس، والباقي بالمقاسات الافتراضية. */
+  if (NO_SIZE_WORDS.test(`${product.section || ""} ${product.category || ""} ${product.name || ""}`)) return [];
+  return DEFAULT_SIZES;
+}
+
+/*
+ * حقل المقاس يتبع المنتج المختار: يظهر فقط إذا كان للمنتج مقاسات.
+ * الأجهزة لا تسأل عن مقاس، فالطلب يبقى أقصر.
+ */
+function syncSizeField() {
+  const field = document.getElementById("sizeField");
+  const select = document.getElementById("size");
+  const hint = document.getElementById("sizeHint");
+  if (!field || !select) return;
+
+  const sizes = productSizes(productSelect.value);
+  const hasSizes = sizes.length > 0;
+  const previous = select.value;
+
+  field.classList.toggle("hidden", !hasSizes);
+  select.required = hasSizes;
+  select.innerHTML = hasSizes
+    ? `<option value="">اختاري المقاس</option>${sizes.map((s) => `<option>${escapeHtml(s)}</option>`).join("")}`
+    : "";
+  if (hasSizes && sizes.includes(previous)) select.value = previous;
+
+  if (hint) {
+    hint.textContent = hasSizes
+      ? `المقاسات المتوفرة: ${sizes.join(" · ")} — إن لم تكوني متأكدة اكتبي ملاحظتك مع الطلب.`
+      : "";
+  }
 }
 
 function renderProductSelect() {
@@ -347,7 +388,8 @@ function validateForm(data) {
   if (!data.name) return "يرجى كتابة الاسم.";
   if (!data.phone) return "يرجى كتابة رقم الجوال.";
   if (!data.productId) return "يرجى اختيار المنتج.";
-  if (!data.size) return "يرجى اختيار المقاس.";
+  /* المقاس مطلوب فقط إذا كان المنتج له مقاسات. */
+  if (productSizes(data.productId).length && !data.size) return "يرجى اختيار المقاس.";
   /* الموقع مطلوب لكل طلب، حتى لا يُعتمد عنوان قديم أو عنوان شخص آخر. */
   if (!data.location) {
     return "حدّدي موقع التوصيل: اضغطي «موقعي الحالي» أو اضغطي على الخريطة. هذا ضروري ليصل المندوب إلى المكان الصحيح.";
@@ -596,8 +638,12 @@ function setupForm() {
         : "الديرما رول المجانية تُضاف مع المشدات فقط.";
     }
   };
-  productSelect?.addEventListener("change", updateGiftNote);
+  productSelect?.addEventListener("change", () => {
+    updateGiftNote();
+    syncSizeField();
+  });
   updateGiftNote();
+  syncSizeField();
 
   /* ---------- الخريطة: اختيار موقع التوصيل ---------- */
   const MAP_START = [33.5138, 36.2765]; // دمشق

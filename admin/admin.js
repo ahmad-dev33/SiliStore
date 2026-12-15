@@ -1,6 +1,5 @@
-const DEFAULT_PASSWORD_HASH = "240be518fabd2724ddb6f04eeb1da5967448d7e831c08c8fa822809f74c720a9"; // admin123
 const AUTH_SESSION_KEY = "corset_admin_auth";
-const HASH_STORAGE_KEY = "corset_admin_hash";
+const DEFAULT_API_BASE = String(window.SILI_CONFIG?.apiBase || "https://sili-api.ahmad-dana963.workers.dev").replace(/\/+$/, "");
 const DRAFT_STORAGE_KEY = "corset_admin_products_draft";
 const GH_SETTINGS_KEY = "corset_gh_settings_v1";
 const STALE_KEY = "corset_pending_publish_v1";
@@ -17,10 +16,6 @@ const formFeedback = document.getElementById("formFeedback");
 const cancelEditBtn = document.getElementById("cancelEditBtn");
 const productsTableBody = document.getElementById("productsTableBody");
 const emptyState = document.getElementById("emptyState");
-
-const passwordModal = document.getElementById("passwordModal");
-const passwordChangeForm = document.getElementById("passwordChangeForm");
-const passwordFeedback = document.getElementById("passwordFeedback");
 
 const imageInput = document.getElementById("image");
 const imageFileInput = document.getElementById("imageFile");
@@ -45,16 +40,6 @@ function escapeHtml(value) {
     .replace(/>/g, "&gt;")
     .replace(/"/g, "&quot;")
     .replace(/'/g, "&#39;");
-}
-
-async function sha256(text) {
-  const data = new TextEncoder().encode(text);
-  const hash = await crypto.subtle.digest("SHA-256", data);
-  return Array.from(new Uint8Array(hash)).map((b) => b.toString(16).padStart(2, "0")).join("");
-}
-
-function getStoredHash() {
-  return localStorage.getItem(HASH_STORAGE_KEY) || DEFAULT_PASSWORD_HASH;
 }
 
 function showToast(message, type = "") {
@@ -189,7 +174,7 @@ function renderSectionOptions() {
 
 function loadGhSettings() {
   try {
-    const parsed = JSON.parse(localStorage.getItem(GH_SETTINGS_KEY) || "{}");
+    const parsed = JSON.parse(sessionStorage.getItem(GH_SETTINGS_KEY) || "{}");
     return parsed && typeof parsed === "object" ? parsed : {};
   } catch {
     return {};
@@ -197,7 +182,7 @@ function loadGhSettings() {
 }
 
 function saveGhSettings(settings) {
-  localStorage.setItem(GH_SETTINGS_KEY, JSON.stringify(settings));
+  sessionStorage.setItem(GH_SETTINGS_KEY, JSON.stringify(settings));
 }
 
 function isGhReady(settings) {
@@ -719,14 +704,14 @@ const ORDER_STATUS_LABELS = { pending: "بالطريق", delivered: "تم الا
 
 function readApiSettings() {
   try {
-    return JSON.parse(localStorage.getItem(API_SETTINGS_KEY) || "{}");
+    return JSON.parse(sessionStorage.getItem(API_SETTINGS_KEY) || "{}");
   } catch {
     return {};
   }
 }
 
 function saveApiSettings(settings) {
-  localStorage.setItem(API_SETTINGS_KEY, JSON.stringify(settings));
+  sessionStorage.setItem(API_SETTINGS_KEY, JSON.stringify(settings));
 }
 
 async function adminApi(path, options = {}) {
@@ -840,7 +825,7 @@ function bindOrders() {
   if (!form) return;
 
   const settings = readApiSettings();
-  document.getElementById("apiBase").value = settings.base || "";
+  document.getElementById("apiBase").value = settings.base || DEFAULT_API_BASE;
   document.getElementById("apiToken").value = settings.token || "";
 
   form.addEventListener("submit", async (event) => {
@@ -865,74 +850,161 @@ function bindOrders() {
   });
 }
 
+/* ---------------- الزيارات والإعلانات ---------------- */
+
+const AD_LABELS = {
+  "rail-left-160x600": "شريط جانبي 160×600 (يسار)",
+  "rail-right-160x600": "شريط جانبي 160×600 (يمين)",
+  "banner-300x250": "بانر 300×250 أسفل المنتجات",
+  "wide-728x90": "بانر عريض 728×90 فوق الفوتر",
+  "product-native": "نيتف صفحة المنتج",
+  "order-native": "نيتف رسالة تأكيد الطلب",
+};
+const EVENT_LABELS = { visit: "زيارة", ad_view: "شاهد إعلان", ad_click: "ضغط على إعلان" };
+
+function formatDateTime(value) {
+  if (!value) return "—";
+  const date = new Date(value);
+  if (Number.isNaN(date.getTime())) return "—";
+  return date.toLocaleString("ar-EG", { dateStyle: "short", timeStyle: "short" });
+}
+
+function setStatText(id, value) {
+  const el = document.getElementById(id);
+  if (el) el.textContent = String(value);
+}
+
+function renderAnalytics(data) {
+  const totals = data?.totals || {};
+  setStatText("statVisitsToday", Number(totals.visitsToday || 0).toLocaleString("en-US"));
+  setStatText("statVisitsTotal", Number(totals.visits || 0).toLocaleString("en-US"));
+  setStatText("statVisitors", Number(totals.visitors || 0).toLocaleString("en-US"));
+  setStatText("statAdViews", Number(totals.adViews || 0).toLocaleString("en-US"));
+  setStatText("statAdClicks", Number(totals.adClicks || 0).toLocaleString("en-US"));
+
+  const usersBody = document.getElementById("analyticsUsersBody");
+  const usersEmpty = document.getElementById("analyticsUsersEmpty");
+  const users = Array.isArray(data?.users) ? data.users : [];
+  if (usersBody && usersEmpty) {
+    if (!users.length) {
+      usersBody.innerHTML = "";
+      usersEmpty.classList.remove("hidden");
+    } else {
+      usersEmpty.classList.add("hidden");
+      usersBody.innerHTML = users
+        .map(
+          (u) => `
+        <tr>
+          <td><strong>${escapeHtml(u.name)}</strong></td>
+          <td dir="ltr">${escapeHtml(u.phone || "—")}</td>
+          <td>${Number(u.visits || 0)}</td>
+          <td>${Number(u.adViews || 0)}</td>
+          <td>${Number(u.adClicks || 0)}</td>
+          <td class="order-date">${escapeHtml(formatDateTime(u.lastSeen))}</td>
+        </tr>`,
+        )
+        .join("");
+    }
+  }
+
+  const adsBody = document.getElementById("analyticsAdsBody");
+  const adsEmpty = document.getElementById("analyticsAdsEmpty");
+  const ads = Array.isArray(data?.ads) ? data.ads : [];
+  if (adsBody && adsEmpty) {
+    if (!ads.length) {
+      adsBody.innerHTML = "";
+      adsEmpty.classList.remove("hidden");
+    } else {
+      adsEmpty.classList.add("hidden");
+      adsBody.innerHTML = ads
+        .map(
+          (a) => `
+        <tr>
+          <td>${escapeHtml(AD_LABELS[a.adId] || a.adId)}</td>
+          <td>${Number(a.views || 0)}</td>
+          <td>${Number(a.clicks || 0)}</td>
+        </tr>`,
+        )
+        .join("");
+    }
+  }
+
+  const recentBody = document.getElementById("analyticsRecentBody");
+  const recentEmpty = document.getElementById("analyticsRecentEmpty");
+  const recent = Array.isArray(data?.recent) ? data.recent : [];
+  if (recentBody && recentEmpty) {
+    if (!recent.length) {
+      recentBody.innerHTML = "";
+      recentEmpty.classList.remove("hidden");
+    } else {
+      recentEmpty.classList.add("hidden");
+      recentBody.innerHTML = recent
+        .map(
+          (r) => `
+        <tr>
+          <td class="order-date">${escapeHtml(formatDateTime(r.at))}</td>
+          <td>${r.name ? `<strong>${escapeHtml(r.name)}</strong>` : "<span class=\"hint\">زائر</span>"}</td>
+          <td>${escapeHtml(EVENT_LABELS[r.type] || r.type)}</td>
+          <td dir="ltr">${escapeHtml(r.path || "—")}</td>
+          <td>${escapeHtml(AD_LABELS[r.adId] || r.adId || "—")}</td>
+        </tr>`,
+        )
+        .join("");
+    }
+  }
+}
+
+async function loadAnalytics() {
+  const feedback = document.getElementById("analyticsFeedback");
+  const { base, token } = readApiSettings();
+  if (!base || !token) {
+    setFeedback(feedback, "سجّل الدخول لعرض زيارات الموقع.");
+    return;
+  }
+  try {
+    const data = await adminApi("/api/admin/analytics");
+    renderAnalytics(data);
+    setFeedback(feedback, "");
+  } catch (error) {
+    setFeedback(feedback, error.message || "تعذر تحميل الزيارات.", "error");
+  }
+}
+
+function bindAnalytics() {
+  document.getElementById("analyticsRefreshBtn")?.addEventListener("click", loadAnalytics);
+}
+
 function bindAuth() {
   loginForm.addEventListener("submit", async (event) => {
     event.preventDefault();
-    setFeedback(loginFeedback, "جارٍ التحقق...", "");
+    const token = passwordInput.value.trim();
+    if (!token) return;
+    setFeedback(loginFeedback, "جارٍ التحقق من الخادم...", "");
     try {
-      const hash = await sha256(passwordInput.value);
-      if (hash === getStoredHash()) {
-        sessionStorage.setItem(AUTH_SESSION_KEY, "1");
-        passwordInput.value = "";
-        showApp();
-      } else {
-        setFeedback(loginFeedback, "كلمة المرور غير صحيحة.", "error");
+      const response = await fetch(`${DEFAULT_API_BASE}/api/admin/stats`, {
+        headers: { Authorization: `Bearer ${token}` },
+      });
+      if (!response.ok) {
+        setFeedback(loginFeedback, "مفتاح الإدارة غير صحيح.", "error");
+        return;
       }
+      sessionStorage.setItem(AUTH_SESSION_KEY, "1");
+      saveApiSettings({ base: DEFAULT_API_BASE, token });
+      passwordInput.value = "";
+      setFeedback(loginFeedback, "", "");
+      showApp();
     } catch {
-      setFeedback(loginFeedback, "تعذر التحقق من كلمة المرور في هذا المتصفح.", "error");
+      setFeedback(loginFeedback, "تعذر الاتصال بالخادم. تحقق من الإنترنت ثم أعد المحاولة.", "error");
     }
   });
 
   document.getElementById("logoutBtn").addEventListener("click", () => {
     sessionStorage.removeItem(AUTH_SESSION_KEY);
+    sessionStorage.removeItem("corset_api_settings_v1");
+    sessionStorage.removeItem(GH_SETTINGS_KEY);
     adminApp.classList.add("hidden");
     loginScreen.classList.remove("hidden");
     setFeedback(loginFeedback, "تم تسجيل الخروج.", "success");
-  });
-}
-
-function bindPasswordChange() {
-  const openBtn = document.getElementById("changePasswordBtn");
-  const closeBtn = document.getElementById("closePasswordModal");
-
-  openBtn.addEventListener("click", () => {
-    passwordChangeForm.reset();
-    setFeedback(passwordFeedback, "");
-    passwordModal.showModal();
-  });
-
-  closeBtn.addEventListener("click", () => passwordModal.close());
-  passwordModal.addEventListener("click", (e) => {
-    if (e.target === passwordModal) passwordModal.close();
-  });
-
-  passwordChangeForm.addEventListener("submit", async (event) => {
-    event.preventDefault();
-    setFeedback(passwordFeedback, "", "");
-
-    const current = document.getElementById("currentPassword").value;
-    const next = document.getElementById("newPassword").value;
-    const confirm = document.getElementById("confirmPassword").value;
-
-    if (next.length < 6) {
-      setFeedback(passwordFeedback, "كلمة المرور الجديدة يجب أن تكون 6 أحرف على الأقل.", "error");
-      return;
-    }
-    if (next !== confirm) {
-      setFeedback(passwordFeedback, "تأكيد كلمة المرور غير مطابق.", "error");
-      return;
-    }
-
-    const currentHash = await sha256(current);
-    if (currentHash !== getStoredHash()) {
-      setFeedback(passwordFeedback, "كلمة المرور الحالية غير صحيحة.", "error");
-      return;
-    }
-
-    const nextHash = await sha256(next);
-    localStorage.setItem(HASH_STORAGE_KEY, nextHash);
-    setFeedback(passwordFeedback, "تم تغيير كلمة المرور على هذا المتصفح.", "success");
-    setTimeout(() => passwordModal.close(), 700);
   });
 }
 
@@ -944,6 +1016,7 @@ function showApp() {
   fillGhForm();
   updatePublishBanner();
   loadOrders();
+  loadAnalytics();
 }
 
 function init() {
@@ -952,10 +1025,10 @@ function init() {
   bindTableActions();
   bindImagePicker();
   bindGhSettings();
-  bindPasswordChange();
   bindOrders();
+  bindAnalytics();
 
-  if (sessionStorage.getItem(AUTH_SESSION_KEY) === "1") {
+  if (sessionStorage.getItem(AUTH_SESSION_KEY) === "1" && readApiSettings().token) {
     showApp();
   }
 }

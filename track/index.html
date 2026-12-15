@@ -1,0 +1,125 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>تتبع الطلب | Sili Store</title>
+  <meta name="description" content="تابع حالة طلبك في Sili Store بإدخال رقم الطلب ورقم الجوال.">
+  <meta name="robots" content="noindex, follow">
+  <meta name="theme-color" content="#f7efe8">
+  <link rel="canonical" href="https://silistore.pages.dev/track/">
+  <link rel="icon" type="image/svg+xml" href="/assets/brand/sili-mark.svg">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="/assets/pages.css">
+</head>
+<body>
+  <header>
+    <div class="wrap bar">
+      <a class="brand" href="/"><img src="/assets/brand/sili-mark.svg" alt="Sili Store" width="38" height="38"><span>Sili Store</span></a>
+      <nav class="bar-links">
+        <a href="/#products">المنتجات</a>
+        <a href="/about/">من نحن</a>
+        <a href="https://wa.me/963991189602" target="_blank" rel="noopener">واتساب</a>
+      </nav>
+    </div>
+  </header>
+  <main class="wrap narrow">
+    <nav class="crumbs"><a href="/">الرئيسية</a> › <span>تتبع الطلب</span></nav>
+    <article class="card" style="margin-top:14px">
+      <h1>تتبع الطلب</h1>
+      <p class="lead">أدخل رقم الطلب ورقم الجوال الذي طلبت به لمعرفة حالة طلبك.</p>
+
+      <form id="trackForm" novalidate>
+        <label class="field">
+          <span>رقم الطلب (مثال: 1001)</span>
+          <input type="text" id="trackNumber" name="number" inputmode="numeric" autocomplete="off" placeholder="1001" required>
+        </label>
+        <label class="field">
+          <span>رقم الجوال</span>
+          <input type="tel" id="trackPhone" name="phone" inputmode="tel" autocomplete="tel" placeholder="05XXXXXXXX" required>
+        </label>
+        <button type="submit" class="btn btn-primary" id="trackSubmit">عرض حالة الطلب</button>
+      </form>
+
+      <p class="feedback" id="trackMsg" role="status" aria-live="polite"></p>
+      <div class="result hidden" id="trackResult"></div>
+
+      <div class="note">رقم الطلب يظهر لك بعد إرسال الطلب، أو تراه في «حسابي» إن كنت مسجلاً. تجد أيضاً كل تفاصيل طلبك في صفحة <a href="/#contact">التواصل</a> عبر واتساب.</div>
+    </article>
+  </main>
+  <footer>
+    <div class="wrap">
+      <span>Sili Store — مشدات وكورسيهات طبية وتجميلية</span>
+      <nav class="foot-links">
+        <a href="/">الرئيسية</a>
+        <a href="/about/">من نحن</a>
+        <a href="/shipping/">الشحن</a>
+        <a href="/returns/">الاستبدال والإرجاع</a>
+        <a href="/privacy/">الخصوصية</a>
+      </nav>
+    </div>
+  </footer>
+
+  <script src="/config.js"></script>
+  <script src="/api.js"></script>
+  <script>
+    (function () {
+      "use strict";
+      var form = document.getElementById("trackForm");
+      var msg = document.getElementById("trackMsg");
+      var out = document.getElementById("trackResult");
+      var submit = document.getElementById("trackSubmit");
+      var labels = { pending: "قيد التحضير / بالطريق إليك", delivered: "تم التسليم", cancelled: "ملغى" };
+
+      function esc(v) {
+        return String(v == null ? "" : v)
+          .replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;")
+          .replace(/"/g, "&quot;").replace(/'/g, "&#39;");
+      }
+
+      function money(v) {
+        return Number(v || 0).toLocaleString("en-US") + " ل.س";
+      }
+
+      function showError(text) {
+        msg.textContent = text;
+        msg.className = "feedback error";
+        out.classList.add("hidden");
+      }
+
+      form.addEventListener("submit", async function (event) {
+        event.preventDefault();
+        var number = document.getElementById("trackNumber").value.trim().replace(/^#/, "");
+        var phone = document.getElementById("trackPhone").value.trim();
+        if (!number || phone.length < 7) return showError("أدخل رقم الطلب ورقم الجوال.");
+        if (!window.SiliApi || !window.SiliApi.enabled) return showError("الخدمة غير متاحة الآن. تواصل معنا على واتساب.");
+
+        msg.textContent = "جارٍ البحث…";
+        msg.className = "feedback";
+        submit.disabled = true;
+        try {
+          var data = await window.SiliApi.trackOrder(number, phone);
+          var o = data.order || {};
+          var items = (o.items || []).map(function (i) {
+            return "<li><span>" + esc(i.name) + (i.size ? " (" + esc(i.size) + ")" : "") + " × " + esc(i.qty) + "</span><span>" + esc(money(Number(i.price || 0) * Number(i.qty || 1))) + "</span></li>";
+          }).join("");
+          out.innerHTML =
+            "<h3>الطلب " + esc(o.number) + ' <span class="badge ' + esc(o.status) + '">' + esc(labels[o.status] || o.status) + "</span></h3>" +
+            "<p>الإجمالي: <strong>" + esc(money(o.total)) + "</strong>" + (o.discount ? " (بعد خصم المحفظة " + esc(money(o.discount)) + ")" : "") + "</p>" +
+            "<ul>" + items + "</ul>" +
+            '<p class="lead" style="margin-top:10px;font-size:.85rem">آخر تحديث: ' + esc(String(o.updatedAt || "").slice(0, 10)) + "</p>";
+          out.classList.remove("hidden");
+          msg.textContent = "";
+          msg.className = "feedback";
+        } catch (error) {
+          showError(error && error.message ? error.message : "تعذر جلب حالة الطلب. حاول مرة أخرى.");
+        } finally {
+          submit.disabled = false;
+        }
+      });
+    })();
+  </script>
+</body>
+</html>

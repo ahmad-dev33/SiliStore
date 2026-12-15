@@ -10,6 +10,7 @@
  *   GET  /api/auth/me         (Bearer)
  *   POST /api/orders          { items[], name, phone, address, note, useWallet }  (Bearer اختياري)
  *   GET  /api/orders/mine     (Bearer)
+ *   GET  /api/orders/track?number=..&phone=..  تتبع طلب بدون تسجيل دخول
  *   GET  /api/rewards         (Bearer) حالة المحفظة والمكافآت اليومية
  *   POST /api/rewards/checkin (Bearer) مكافأة تسجيل الدخول اليومي
  *   POST /api/rewards/ad      (Bearer) مكافأة زيارة مساحة الراعي (مرة يومياً)
@@ -577,6 +578,35 @@ async function myOrders(request, env, cors) {
   return reply({ orders: (rows.results || []).map(mapOrder), summary }, 200, cors);
 }
 
+/* تتبع الطلب: رقم الطلب + رقم الجوال. يعيد الحالة والمنتجات فقط بلا عنوان أو ملاحظات. */
+async function trackOrder(request, env, cors, url) {
+  const number = normalizePhone(url.searchParams.get("number") || "").slice(0, 12);
+  const phone = normalizePhone(url.searchParams.get("phone") || "").slice(0, 20);
+  if (!number || phone.length < 7) return bad("أدخل رقم الطلب ورقم الجوال.", 400, cors);
+  const id = Number(number) - 1000;
+  if (!Number.isInteger(id) || id <= 0) return bad("رقم الطلب غير صحيح.", 400, cors);
+  const row = await env.DB.prepare("SELECT * FROM orders WHERE id = ? AND phone = ?")
+    .bind(id, phone)
+    .first();
+  if (!row) return bad("لم نجد طلباً بهذه البيانات. تأكد من رقم الطلب ورقم الجوال.", 404, cors);
+  const o = mapOrder(row);
+  return reply(
+    {
+      order: {
+        number: o.number,
+        status: o.status,
+        total: o.total,
+        discount: o.discount,
+        items: o.items,
+        createdAt: o.createdAt,
+        updatedAt: o.updatedAt,
+      },
+    },
+    200,
+    cors,
+  );
+}
+
 /* ---------------- التتبّع (زيارات وإعلانات) ---------------- */
 
 const TRACK_EVENTS = ["visit", "ad_view", "ad_click"];
@@ -751,6 +781,7 @@ export default {
 
       if (path === "/api/orders" && request.method === "POST") return await createOrder(request, env, cors);
       if (path === "/api/orders/mine" && request.method === "GET") return await myOrders(request, env, cors);
+      if (path === "/api/orders/track" && request.method === "GET") return await trackOrder(request, env, cors, url);
 
       if (path === "/api/rewards" && request.method === "GET") return await getRewards(request, env, cors);
       if (path === "/api/rewards/checkin" && request.method === "POST") return await claimCheckin(request, env, cors);

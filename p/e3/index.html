@@ -128,6 +128,7 @@
     .rel-price{color:var(--primary);font-weight:700;font-size:.85rem}
     footer{border-top:1px solid var(--line);background:#fff;padding:22px 0;font-size:.88rem;color:var(--muted)}
     footer .wrap{display:flex;flex-wrap:wrap;gap:12px;justify-content:space-between;align-items:center}
+    .foot-links{display:flex;flex-wrap:wrap;gap:14px}
     footer a{color:var(--primary);text-decoration:none;font-weight:700}
   </style>
 </head>
@@ -146,7 +147,7 @@
     <nav class="crumbs"><a href="/">الرئيسية</a> › <a href="/#products">المجموعة E - مشدات رجالية</a> › <span>مشد الجسم الكامل للرجال</span></nav>
     <article class="card">
       <div class="media">
-        <img src="https://silistore.pages.dev/E3%20corset.jpg" alt="مشد الجسم الكامل للرجال — E3" width="900" height="900">
+        <img src="https://silistore.pages.dev/E3%20corset.jpg" alt="مشد الجسم الكامل للرجال — E3" width="900" height="900" loading="eager" fetchpriority="high" decoding="async">
       </div>
       <div>
         <span class="badge">رجالي</span>
@@ -175,11 +176,11 @@
     <h2>منتجات من نفس المجموعة</h2>
     <div class="rel-grid">
       <a class="rel-card" href="/p/e1/">
-        <span class="rel-img"><img src="https://silistore.pages.dev/E1%20corset.jpg" alt="صدرية ضاغطة" loading="lazy" width="120" height="120"></span>
+        <span class="rel-img"><img src="https://silistore.pages.dev/E1%20corset.jpg" alt="صدرية ضاغطة" loading="lazy" decoding="async" width="120" height="120"></span>
         <span class="rel-name">صدرية ضاغطة</span>
         <span class="rel-price">2850 ل.س</span>
       </a><a class="rel-card" href="/p/e2/">
-        <span class="rel-img"><img src="https://silistore.pages.dev/Gemini_Generated_Image_25sb3325sb3325sb.jpg" alt="سترة ضاغطة للصدر والبطن" loading="lazy" width="120" height="120"></span>
+        <span class="rel-img"><img src="https://silistore.pages.dev/Gemini_Generated_Image_25sb3325sb3325sb.jpg" alt="سترة ضاغطة للصدر والبطن" loading="lazy" decoding="async" width="120" height="120"></span>
         <span class="rel-name">سترة ضاغطة للصدر والبطن</span>
         <span class="rel-price">3250 ل.س</span>
       </a>
@@ -189,7 +190,14 @@
   <footer>
     <div class="wrap">
       <span>Sili Store — مشدات وكورسيهات طبية وتجميلية</span>
-      <a href="/">العودة إلى المتجر</a>
+      <nav class="foot-links">
+        <a href="/about/">من نحن</a>
+        <a href="/shipping/">الشحن</a>
+        <a href="/returns/">الاستبدال والإرجاع</a>
+        <a href="/privacy/">الخصوصية</a>
+        <a href="/track/">تتبع الطلب</a>
+        <a href="/">العودة إلى المتجر</a>
+      </nav>
     </div>
   </footer>
   <script src="/config.js"></script>

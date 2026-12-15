@@ -60,11 +60,49 @@
     ]
   }
   </script>
+  <script type="application/ld+json">
+  {
+    "@context": "https://schema.org",
+    "@type": "FAQPage",
+    "mainEntity": [
+      {
+        "@type": "Question",
+        "name": "كيف أطلب من Sili Store؟",
+        "acceptedAnswer": { "@type": "Answer", "text": "اختر المنتج والمقاس، ثم اضغط «اطلبي الآن» وأكمل نموذج الطلب، أو أرسل رسالة واتساب. نتواصل معك لتأكيد الطلب." }
+      },
+      {
+        "@type": "Question",
+        "name": "ما طرق الدفع المتاحة؟",
+        "acceptedAnswer": { "@type": "Answer", "text": "الدفع عند الاستلام نقداً للمندوب، أو شام كاش عبر التحويل إلى محفظة المتجر." }
+      },
+      {
+        "@type": "Question",
+        "name": "كيف يتم التوصيل؟",
+        "acceptedAnswer": { "@type": "Answer", "text": "نوصل داخل سوريا. حدّد موقعك على الخريطة في نموذج الطلب، ونتواصل معك لتحديد موعد التوصيل." }
+      },
+      {
+        "@type": "Question",
+        "name": "كيف أعرف مقاسي؟",
+        "acceptedAnswer": { "@type": "Answer", "text": "راجع المقاسات المتوفرة في صفحة المنتج. إن لم تكن متأكداً راسلنا على واتساب لنساعدك في اختيار المقاس." }
+      },
+      {
+        "@type": "Question",
+        "name": "هل يمكنني إرجاع أو استبدال المنتج؟",
+        "acceptedAnswer": { "@type": "Answer", "text": "تواصل معنا عبر واتساب خلال 48 ساعة من استلام الطلب إذا وصلك منتج خاطئ أو تالف أو مقاس غير مطابق. راجع صفحة الاستبدال والإرجاع للتفاصيل." }
+      },
+      {
+        "@type": "Question",
+        "name": "كيف أتابع طلبي؟",
+        "acceptedAnswer": { "@type": "Answer", "text": "افتح صفحة تتبع الطلب وأدخل رقم الطلب ورقم الجوال لترى حالة الطلب." }
+      }
+    ]
+  }
+  </script>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;500;600;700;800&family=Tajawal:wght@400;500;700;800&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/leaflet@1.9.4/dist/leaflet.css">
-  <link rel="stylesheet" href="styles.css?v=20261227">
+  <link rel="stylesheet" href="styles.css?v=20261228">
   <style>
     #preloader{position:fixed;inset:0;z-index:9999;display:grid;place-items:center;background:#fcf8f5;transition:opacity .45s ease,visibility .45s ease}
     #preloader.hidden{opacity:0;visibility:hidden;pointer-events:none}
@@ -485,6 +523,41 @@
       </div>
     </section>
 
+    <section class="section section-soft" id="faq">
+      <div class="container">
+        <div class="section-head">
+          <p class="eyebrow">مساعدة</p>
+          <h2>الأسئلة الشائعة</h2>
+        </div>
+        <div class="faq-list">
+          <details class="faq-item">
+            <summary>كيف أطلب من Sili Store؟</summary>
+            <p>اختر المنتج والمقاس، ثم اضغط «اطلبي الآن» وأكمل نموذج الطلب، أو أرسل رسالة واتساب. نتواصل معك لتأكيد الطلب.</p>
+          </details>
+          <details class="faq-item">
+            <summary>ما طرق الدفع المتاحة؟</summary>
+            <p>الدفع عند الاستلام نقداً للمندوب، أو شام كاش عبر التحويل إلى محفظة المتجر.</p>
+          </details>
+          <details class="faq-item">
+            <summary>كيف يتم التوصيل؟</summary>
+            <p>نوصل داخل سوريا. حدّد موقعك على الخريطة في نموذج الطلب، ونتواصل معك لتحديد موعد التوصيل.</p>
+          </details>
+          <details class="faq-item">
+            <summary>كيف أعرف مقاسي؟</summary>
+            <p>راجع المقاسات المتوفرة في صفحة المنتج. إن لم تكن متأكداً راسلنا على واتساب لنساعدك في اختيار المقاس.</p>
+          </details>
+          <details class="faq-item">
+            <summary>هل يمكنني إرجاع أو استبدال المنتج؟</summary>
+            <p>تواصل معنا عبر واتساب خلال 48 ساعة من استلام الطلب إذا وصلك منتج خاطئ أو تالف أو مقاس غير مطابق. راجع <a href="/returns/">صفحة الاستبدال والإرجاع</a> للتفاصيل.</p>
+          </details>
+          <details class="faq-item">
+            <summary>كيف أتابع طلبي؟</summary>
+            <p>افتح <a href="/track/">صفحة تتبع الطلب</a> وأدخل رقم الطلب ورقم الجوال لترى حالة الطلب.</p>
+          </details>
+        </div>
+      </div>
+    </section>
+
     <!-- إعلان عريض 728×90 فوق الفوتر -->
     <div class="container">
       <div class="ad-slot ad-wide" id="adWide" aria-label="مساحة إعلانية">
@@ -527,6 +600,17 @@
           <li><a href="#products">المنتجات</a></li>
           <li><a href="#features">المميزات</a></li>
           <li><a href="#rewards">المكافآت</a></li>
+          <li><a href="#faq">الأسئلة الشائعة</a></li>
+        </ul>
+      </div>
+      <div>
+        <h3>معلومات</h3>
+        <ul class="footer-links">
+          <li><a href="/about/">من نحن</a></li>
+          <li><a href="/shipping/">الشحن والتوصيل</a></li>
+          <li><a href="/returns/">الاستبدال والإرجاع</a></li>
+          <li><a href="/privacy/">سياسة الخصوصية</a></li>
+          <li><a href="/track/">تتبع الطلب</a></li>
         </ul>
       </div>
       <div>
@@ -709,6 +793,6 @@
   <script src="account.js"></script>
   <script src="rewards.js"></script>
   <script src="analytics.js?v=20261215"></script>
-  <script src="app.js?v=20261227"></script>
+  <script src="app.js?v=20261228"></script>
 </body>
 </html>

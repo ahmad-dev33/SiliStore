@@ -29,7 +29,7 @@
 ```
 corset/
 ├─ AGENTS.md               ← هذا الملف
-├─ README.md               قديم في أجزاء منه (يعتمد github.io و«ر.س») — لا تعتمد عليه
+├─ README.md               وصف عام (بعضه قديم) — المرجع هو AGENTS.md
 ├─ docs/                   مراجع قديمة: ARCHITECTURE.md، IDEA-BOARD.md
 ├─ secrets/                (.env، githubkey.txt، 11lab api key.txt، huggingface api.txt) — لا تُنشر
 ├─ archive/                SiliStore-deploy.zip وصورة قديمة — غير منشورة

@@ -219,7 +219,7 @@ function escapeAttr(value) {
   return escapeHtml(value);
 }
 
-/* رابط صفحة المنتج الثابتة: /p/<slug>/ — نفس قاعدة المولد في p/*/index.html */
+/* رابط صفحة المنتج الثابتة: /p/<slug>/ — نفس قاعدة المولد في صفحات p */
 function productPageSlug(product) {
   return String(product.code || product.id || "")
     .trim()
@@ -893,17 +893,9 @@ function hidePreloader() {
   const preloader = document.getElementById("preloader");
   if (!preloader) return;
   const hide = () => preloader.classList.add("hidden");
-  const fallback = setTimeout(hide, 4000);
-  Promise.all([
-    document.fonts ? document.fonts.ready : Promise.resolve(),
-    new Promise((resolve) => {
-      if (document.readyState === "complete") resolve();
-      else window.addEventListener("load", resolve, { once: true });
-    }),
-  ]).then(() => {
-    clearTimeout(fallback);
-    setTimeout(hide, 150);
-  });
+  // لا ننتظر تحميل الإعلانات والصور: نخفي شاشة التحميل بسرعة حتى يظهر المحتوى.
+  setTimeout(hide, 200);
+  window.addEventListener("load", hide, { once: true });
 }
 
 function init() {

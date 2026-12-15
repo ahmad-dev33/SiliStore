@@ -3,22 +3,47 @@
  *
  * المسارات:
  *   GET  /api/health
+ *   POST /api/track          { event, path, adId, visitorId } (Bearer اختياري)
  *   POST /api/auth/register   { name, phone, address, password }
  *   POST /api/auth/login      { phone, password }
  *   POST /api/auth/logout     (Bearer)
  *   GET  /api/auth/me         (Bearer)
- *   POST /api/orders          { items[], name, phone, address, note }  (Bearer اختياري)
+ *   POST /api/orders          { items[], name, phone, address, note, useWallet }  (Bearer اختياري)
  *   GET  /api/orders/mine     (Bearer)
+ *   GET  /api/rewards         (Bearer) حالة المحفظة والمكافآت اليومية
+ *   POST /api/rewards/checkin (Bearer) مكافأة تسجيل الدخول اليومي
+ *   POST /api/rewards/ad      (Bearer) مكافأة زيارة مساحة الراعي (مرة يومياً)
  *   GET  /api/admin/orders           (ADMIN_TOKEN)
  *   POST /api/admin/orders/:id/status { status } (ADMIN_TOKEN)
  *   GET  /api/admin/stats            (ADMIN_TOKEN)
+ *   GET  /api/admin/analytics        (ADMIN_TOKEN) الزيارات والإعلانات حسب الحساب
  */
+
+import { CATALOG } from "./catalog.js";
+
+const PRICE_BY_KEY = new Map();
+for (const item of CATALOG) {
+  if (item.id) PRICE_BY_KEY.set(String(item.id).trim().toUpperCase(), item);
+  if (item.code) PRICE_BY_KEY.set(String(item.code).trim().toUpperCase(), item);
+}
 
 const SESSION_DAYS = 30;
 const PBKDF2_ITERATIONS = 60000;
 const MAX_ITEMS = 30;
 const MAX_QTY = 20;
 const STATUSES = ["pending", "delivered", "cancelled"];
+
+/* مكافآت يومية: القيمة حسب يوم السلسلة (1 → 7). */
+const CHECKIN_REWARDS = [20, 30, 40, 50, 60, 80, 150];
+const AD_REWARD = 15;
+
+function dayKey(date = new Date()) {
+  return date.toISOString().slice(0, 10);
+}
+
+function yesterdayKey() {
+  return dayKey(new Date(Date.now() - 86400000));
+}
 
 /* ---------------- أدوات عامة ---------------- */
 
@@ -107,9 +132,92 @@ async function userSummary(env, userId) {
   )
     .bind(userId)
     .first();
+  const acc = await env.DB.prepare(
+    "SELECT wallet, streak, last_checkin, last_ad, free_delivery FROM users WHERE id = ?",
+  )
+    .bind(userId)
+    .first();
   const spent = Number(row?.spent || 0);
   const tier = tierOf(spent);
-  return { totalSpent: spent, ordersCount: Number(row?.count || 0), tier: tier.key, tierLabel: tier.label, discount: tier.discount };
+  const today = dayKey();
+  const streak = Number(acc?.streak || 0);
+  const lastCheckin = acc?.last_checkin || "";
+  let nextDay = 1;
+  if (lastCheckin === today) nextDay = streak >= 7 ? 1 : streak + 1;
+  else if (lastCheckin === yesterdayKey() && streak < 7) nextDay = streak + 1;
+  return {
+    totalSpent: spent,
+    ordersCount: Number(row?.count || 0),
+    tier: tier.key,
+    tierLabel: tier.label,
+    discount: tier.discount,
+    wallet: Number(acc?.wallet || 0),
+    streak,
+    freeDelivery: Boolean(acc?.free_delivery),
+    checkedToday: lastCheckin === today,
+    adDoneToday: acc?.last_ad === today,
+    nextReward: CHECKIN_REWARDS[nextDay - 1],
+  };
+}
+
+/* ---------------- المكافآت اليومية ---------------- */
+
+function rewardsPayload(summary) {
+  return { rewards: summary, steps: CHECKIN_REWARDS, adReward: AD_REWARD };
+}
+
+async function getRewards(request, env, cors) {
+  const user = await currentUser(request, env);
+  if (!user) return bad("سجّل الدخول لعرض مكافآتك.", 401, cors);
+  return reply(rewardsPayload(await userSummary(env, user.id)), 200, cors);
+}
+
+async function claimCheckin(request, env, cors) {
+  const user = await currentUser(request, env);
+  if (!user) return bad("سجّل الدخول أولاً.", 401, cors);
+
+  const acc = await env.DB.prepare(
+    "SELECT streak, last_checkin, free_delivery FROM users WHERE id = ?",
+  )
+    .bind(user.id)
+    .first();
+  const today = dayKey();
+  if (acc?.last_checkin === today) return bad("أخذت مكافأة اليوم. عودي غداً.", 409, cors);
+
+  const previous = Number(acc?.streak || 0);
+  const continued = acc?.last_checkin === yesterdayKey() && previous < 7;
+  const streak = continued ? previous + 1 : 1;
+  const amount = CHECKIN_REWARDS[streak - 1];
+  const freeDelivery = Number(acc?.free_delivery || 0) === 1 || streak === 7 ? 1 : 0;
+
+  const updated = await env.DB.prepare(
+    "UPDATE users SET wallet = wallet + ?, streak = ?, last_checkin = ?, free_delivery = ? WHERE id = ? AND COALESCE(last_checkin, '') != ?",
+  )
+    .bind(amount, streak, today, freeDelivery, user.id, today)
+    .run();
+  if (!updated.meta?.changes) return bad("أخذت مكافأة اليوم. عودي غداً.", 409, cors);
+
+  const summary = await userSummary(env, user.id);
+  return reply({ amount, ...rewardsPayload(summary) }, 200, cors);
+}
+
+async function claimAd(request, env, cors) {
+  const user = await currentUser(request, env);
+  if (!user) return bad("سجّل الدخول أولاً.", 401, cors);
+
+  const acc = await env.DB.prepare("SELECT last_ad FROM users WHERE id = ?").bind(user.id).first();
+  const today = dayKey();
+  if (acc?.last_ad === today) return bad("أخذت مكافأة الراعي اليوم. عودي غداً.", 409, cors);
+
+  const updated = await env.DB.prepare(
+    "UPDATE users SET wallet = wallet + ?, last_ad = ? WHERE id = ? AND COALESCE(last_ad, '') != ?",
+  )
+    .bind(AD_REWARD, today, user.id, today)
+    .run();
+  if (!updated.meta?.changes) return bad("أخذت مكافأة الراعي اليوم. عودي غداً.", 409, cors);
+
+  const summary = await userSummary(env, user.id);
+  return reply({ amount: AD_REWARD, ...rewardsPayload(summary) }, 200, cors);
 }
 
 /* ---------------- الجلسات ---------------- */
@@ -238,13 +346,16 @@ function normalizeItems(raw) {
   let total = 0;
   for (const entry of raw) {
     if (!entry || typeof entry !== "object") return { error: "عنصر غير صالح في السلة." };
-    const name = String(entry.name || "").trim().slice(0, 120);
+    const ref = String(entry.id || entry.code || "").trim().toUpperCase();
+    const product = PRICE_BY_KEY.get(ref);
+    if (!product) return { error: "منتج غير معروف في السلة." };
+    const name = String(product.name || "").trim().slice(0, 120);
     const qty = Math.min(MAX_QTY, Math.max(1, Number.parseInt(entry.qty, 10) || 1));
-    const price = Math.max(0, Math.round(Number(entry.price) || 0));
+    const price = Math.max(0, Math.round(Number(product.price) || 0));
     if (!name) return { error: "اسم المنتج مفقود." };
     const item = {
-      id: String(entry.id || "").slice(0, 60),
-      code: String(entry.code || "").slice(0, 40),
+      id: String(product.id || "").slice(0, 60),
+      code: String(product.code || "").slice(0, 40),
       name,
       size: String(entry.size || "").slice(0, 20),
       qty,
@@ -274,10 +385,30 @@ async function createOrder(request, env, cors) {
   if (name.length < 2) return bad("اكتب الاسم.", 400, cors);
   if (phone.length < 7) return bad("رقم الجوال غير صحيح.", 400, cors);
 
+  /* خصم المحفظة: الخادم يحسبه، لا العميل. */
+  let discount = 0;
+  let wallet = null;
+  if (user) {
+    const acc = await env.DB.prepare("SELECT wallet FROM users WHERE id = ?").bind(user.id).first();
+    wallet = Number(acc?.wallet || 0);
+    if (body.useWallet !== false && wallet > 0) discount = Math.min(wallet, parsed.total);
+    if (discount > 0) {
+      const spent = await env.DB.prepare("UPDATE users SET wallet = wallet - ? WHERE id = ? AND wallet >= ?")
+        .bind(discount, user.id, discount)
+        .run();
+      if (spent.meta?.changes) {
+        wallet -= discount;
+      } else {
+        discount = 0;
+      }
+    }
+  }
+  const total = parsed.total - discount;
+
   const now = new Date().toISOString();
   const result = await env.DB.prepare(
-    `INSERT INTO orders (user_id, customer_name, phone, email, address, location, note, items, total, status, created_at, updated_at)
-     VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, 'pending', ?, ?)`,
+    `INSERT INTO orders (user_id, customer_name, phone, email, address, location, note, items, total, discount, status, created_at, updated_at)
+     VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'pending', ?, ?)`,
   )
     .bind(
       user?.id || null,
@@ -288,20 +419,35 @@ async function createOrder(request, env, cors) {
       location,
       note,
       JSON.stringify(parsed.items),
-      parsed.total,
+      total,
+      discount,
       now,
       now,
     )
     .run();
 
   const id = Number(result.meta?.last_row_id || 0);
+  await notifyStoreEmail(env, {
+    number: `#${1000 + id}`,
+    name,
+    phone,
+    email,
+    address,
+    location,
+    note,
+    items: parsed.items,
+    total,
+    discount,
+  });
   return reply(
     {
       order: {
         id,
         number: `#${1000 + id}`,
         status: "pending",
-        total: parsed.total,
+        total,
+        discount,
+        wallet,
         createdAt: now,
         linked: Boolean(user),
       },
@@ -309,6 +455,89 @@ async function createOrder(request, env, cors) {
     201,
     cors,
   );
+}
+
+/**
+ * بريد إشعار لكل طلب جديد عبر Brevo. يُرسل من الخادم، فيصل حتى لو
+ * أغلق المشتري الصفحة أو لم يُكمل رسالة واتساب.
+ * يدعم ثلاث طرق، بالأولوية: MAIL_WEBHOOK_URL (جسر Gmail بلا تسجيل)
+ * ثم RESEND_KEY ثم BREVO_KEY. يحتاج عنوان STORE_EMAIL (متغير).
+ */
+async function notifyStoreEmail(env, order) {
+  const webhook = String(env.MAIL_WEBHOOK_URL || "").trim();
+  const resendKey = String(env.RESEND_KEY || "").trim();
+  const brevoKey = String(env.BREVO_KEY || "").trim();
+  const to = String(env.STORE_EMAIL || "").trim();
+  if ((!webhook && !resendKey && !brevoKey) || !to) return;
+  const rows = [
+    ["رقم الطلب", order.number],
+    ["الاسم", order.name],
+    ["الجوال", order.phone],
+    ["بريد المشتري", order.email || "-"],
+    ["العنوان", order.address || "-"],
+    ["الموقع", order.location || "-"],
+    ["ملاحظة", order.note || "-"],
+  ];
+  const items = (order.items || [])
+    .map(
+      (i) =>
+        `<tr><td>${i.name}</td><td>${i.size || "-"}</td><td>${i.qty}</td><td>${i.price * i.qty}</td></tr>`,
+    )
+    .join("");
+  const html = `
+    <div dir="rtl" style="font-family:Tahoma,Arial,sans-serif;font-size:15px;color:#2b211d">
+      <h2 style="margin:0 0 12px">طلب جديد ${order.number}</h2>
+      <table cellpadding="6" style="border-collapse:collapse">
+        ${rows.map(([k, v]) => `<tr><td style="color:#6b5c55">${k}</td><td><strong>${v}</strong></td></tr>`).join("")}
+      </table>
+      <h3 style="margin:18px 0 6px">المنتجات</h3>
+      <table cellpadding="6" border="1" style="border-collapse:collapse;border-color:#e8ded7">
+        <tr style="background:#f4ece6"><th>المنتج</th><th>المقاس</th><th>الكمية</th><th>السعر</th></tr>
+        ${items}
+      </table>
+      <p style="margin-top:14px">الإجمالى: <strong>${order.total}</strong> — خصم المحفظة: ${order.discount || 0}</p>
+    </div>`;
+  const subject = `طلب جديد ${order.number} — ${order.name}`;
+  try {
+    let res;
+    if (webhook) {
+      // جسر Gmail عبر Apps Script: بلا حساب جديد وبلا مفتاح.
+      res = await fetch(webhook, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ subject, html }),
+        // Apps Script يرد 302 بعد التنفيذ؛ لا نتبعه كي نرى النتيجة.
+        redirect: "manual",
+      });
+    } else if (resendKey) {
+      // Resend: في الوضع المجاني المرسل onboarding@resend.dev، والمرسل إليه بريدك نفسه.
+      const from = String(env.RESEND_FROM || "Sili Store <onboarding@resend.dev>").trim();
+      res = await fetch("https://api.resend.com/emails", {
+        method: "POST",
+        headers: {
+          Authorization: `Bearer ${resendKey}`,
+          "Content-Type": "application/json",
+        },
+        body: JSON.stringify({ from, to: [to], subject, html }),
+      });
+    } else {
+      res = await fetch("https://api.brevo.com/v3/smtp/email", {
+        method: "POST",
+        headers: { "api-key": brevoKey, "Content-Type": "application/json", Accept: "application/json" },
+        body: JSON.stringify({
+          sender: { email: String(env.STORE_FROM || to).trim(), name: "Sili Store" },
+          to: [{ email: to }],
+          subject,
+          htmlContent: html,
+        }),
+      });
+    }
+    // 302 من Apps Script يعني أن الرسالة أُرسلت فعلاً.
+    const sent = webhook ? res.status < 400 : res.ok;
+    if (!sent) console.log("order email failed", res.status, (await res.text()).slice(0, 300));
+  } catch (error) {
+    console.log("order email error", String(error && error.message));
+  }
 }
 
 function mapOrder(row) {
@@ -323,6 +552,7 @@ function mapOrder(row) {
     number: `#${1000 + row.id}`,
     status: row.status,
     total: row.total,
+    discount: row.discount || 0,
     items,
     customerName: row.customer_name,
     phone: row.phone,
@@ -345,6 +575,28 @@ async function myOrders(request, env, cors) {
     .all();
   const summary = await userSummary(env, user.id);
   return reply({ orders: (rows.results || []).map(mapOrder), summary }, 200, cors);
+}
+
+/* ---------------- التتبّع (زيارات وإعلانات) ---------------- */
+
+const TRACK_EVENTS = ["visit", "ad_view", "ad_click"];
+
+async function trackEvent(request, env, cors) {
+  const body = await request.json().catch(() => null);
+  if (!body || typeof body !== "object") return bad("طلب غير صالح.", 400, cors);
+  const type = String(body.event || "").trim();
+  if (!TRACK_EVENTS.includes(type)) return bad("حدث غير معروف.", 400, cors);
+  const path = String(body.path || "").slice(0, 200);
+  const adId = String(body.adId || "").slice(0, 60);
+  const visitorId = String(body.visitorId || "").replace(/[^a-zA-Z0-9_-]/g, "").slice(0, 64);
+  const user = await currentUser(request, env).catch(() => null);
+  const now = new Date().toISOString();
+  await env.DB.prepare(
+    "INSERT INTO analytics_events (type, path, ad_id, user_id, user_name, visitor_id, created_at) VALUES (?, ?, ?, ?, ?, ?, ?)",
+  )
+    .bind(type, path, adId, user?.id ?? null, user?.name || "", visitorId, now)
+    .run();
+  return reply({ ok: true }, 200, cors);
 }
 
 /* ---------------- الإدارة ---------------- */
@@ -397,6 +649,86 @@ async function adminStats(request, env, cors) {
   );
 }
 
+async function adminAnalytics(request, env, cors) {
+  const today = dayKey();
+  const totalsRow = await env.DB.prepare(
+    `SELECT
+       COALESCE(SUM(CASE WHEN type = 'visit' THEN 1 ELSE 0 END), 0) AS visits,
+       COALESCE(SUM(CASE WHEN type = 'visit' AND created_at >= ? THEN 1 ELSE 0 END), 0) AS visits_today,
+       COALESCE(SUM(CASE WHEN type = 'ad_view' THEN 1 ELSE 0 END), 0) AS ad_views,
+       COALESCE(SUM(CASE WHEN type = 'ad_click' THEN 1 ELSE 0 END), 0) AS ad_clicks
+     FROM analytics_events`,
+  )
+    .bind(today)
+    .first();
+  const uniq = await env.DB.prepare(
+    "SELECT COUNT(DISTINCT visitor_id) AS n FROM analytics_events WHERE type = 'visit' AND visitor_id != ''",
+  ).first();
+  const users = await env.DB.prepare(
+    `SELECT e.user_id AS userId, COALESCE(u.name, MAX(e.user_name), '') AS name, COALESCE(u.phone, '') AS phone,
+            SUM(CASE WHEN e.type = 'visit' THEN 1 ELSE 0 END) AS visits,
+            SUM(CASE WHEN e.type = 'ad_view' THEN 1 ELSE 0 END) AS adViews,
+            SUM(CASE WHEN e.type = 'ad_click' THEN 1 ELSE 0 END) AS adClicks,
+            MAX(e.created_at) AS lastSeen
+       FROM analytics_events e LEFT JOIN users u ON u.id = e.user_id
+      WHERE e.user_id IS NOT NULL
+      GROUP BY e.user_id
+      ORDER BY lastSeen DESC
+      LIMIT 100`,
+  ).all();
+  const ads = await env.DB.prepare(
+    `SELECT ad_id AS adId,
+            SUM(CASE WHEN type = 'ad_view' THEN 1 ELSE 0 END) AS views,
+            SUM(CASE WHEN type = 'ad_click' THEN 1 ELSE 0 END) AS clicks
+       FROM analytics_events
+      WHERE type IN ('ad_view', 'ad_click')
+      GROUP BY ad_id
+      ORDER BY views DESC
+      LIMIT 50`,
+  ).all();
+  const recentRows = await env.DB.prepare(
+    `SELECT e.type, e.path, e.ad_id, e.user_id, COALESCE(u.name, e.user_name, '') AS name, e.created_at
+       FROM analytics_events e LEFT JOIN users u ON u.id = e.user_id
+      ORDER BY e.id DESC
+      LIMIT 100`,
+  ).all();
+  return reply(
+    {
+      totals: {
+        visits: Number(totalsRow?.visits || 0),
+        visitsToday: Number(totalsRow?.visits_today || 0),
+        visitors: Number(uniq?.n || 0),
+        adViews: Number(totalsRow?.ad_views || 0),
+        adClicks: Number(totalsRow?.ad_clicks || 0),
+      },
+      users: (users.results || []).map((r) => ({
+        userId: r.userId,
+        name: r.name || `حساب #${r.userId}`,
+        phone: r.phone || "",
+        visits: Number(r.visits || 0),
+        adViews: Number(r.adViews || 0),
+        adClicks: Number(r.adClicks || 0),
+        lastSeen: r.lastSeen,
+      })),
+      ads: (ads.results || []).map((r) => ({
+        adId: r.adId || "غير محدد",
+        views: Number(r.views || 0),
+        clicks: Number(r.clicks || 0),
+      })),
+      recent: (recentRows.results || []).map((r) => ({
+        type: r.type,
+        path: r.path || "",
+        adId: r.ad_id || "",
+        name: r.name || "",
+        userId: r.user_id || null,
+        at: r.created_at,
+      })),
+    },
+    200,
+    cors,
+  );
+}
+
 /* ---------------- الراوتر ---------------- */
 
 export default {
@@ -410,6 +742,8 @@ export default {
     try {
       if (path === "/api/health") return reply({ ok: true }, 200, cors);
 
+      if (path === "/api/track" && request.method === "POST") return await trackEvent(request, env, cors);
+
       if (path === "/api/auth/register" && request.method === "POST") return await register(request, env, cors);
       if (path === "/api/auth/login" && request.method === "POST") return await login(request, env, cors);
       if (path === "/api/auth/logout" && request.method === "POST") return await logout(request, env, cors);
@@ -418,11 +752,16 @@ export default {
       if (path === "/api/orders" && request.method === "POST") return await createOrder(request, env, cors);
       if (path === "/api/orders/mine" && request.method === "GET") return await myOrders(request, env, cors);
 
+      if (path === "/api/rewards" && request.method === "GET") return await getRewards(request, env, cors);
+      if (path === "/api/rewards/checkin" && request.method === "POST") return await claimCheckin(request, env, cors);
+      if (path === "/api/rewards/ad" && request.method === "POST") return await claimAd(request, env, cors);
+
       if (path.startsWith("/api/admin/")) {
         if (!(await isAdmin(request, env))) return bad("غير مصرّح.", 401, cors);
 
         if (path === "/api/admin/orders" && request.method === "GET") return await adminOrders(request, env, cors);
         if (path === "/api/admin/stats" && request.method === "GET") return await adminStats(request, env, cors);
+        if (path === "/api/admin/analytics" && request.method === "GET") return await adminAnalytics(request, env, cors);
 
         const match = path.match(/^\/api\/admin\/orders\/(\d+)\/status$/);
         if (match && request.method === "POST") return await setOrderStatus(request, env, cors, Number(match[1]));
@@ -430,7 +769,8 @@ export default {
 
       return bad("المسار غير موجود.", 404, cors);
     } catch (error) {
-      return reply({ error: "خطأ في الخادم.", detail: String(error && error.message) }, 500, cors);
+      console.log("server error", String(error && error.message));
+      return reply({ error: "خطأ في الخادم." }, 500, cors);
     }
   },
 };

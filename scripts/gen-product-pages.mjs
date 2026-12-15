@@ -249,7 +249,7 @@ ${jsonLd(p, url, img, related)}
         </ul>
       </div>
     </article>
-    <section class="ad-slot" aria-label="مساحة إعلانية">
+    <section class="ad-slot" data-ad-id="product-native" aria-label="مساحة إعلانية">
       <div class="ad-holder" id="container-ed42ceadc414710dc9ca5877d4279216"></div>
       <span class="ad-note">مساحة إعلانية</span>
       <script async data-cfasync="false" src="https://bauval.org/21/ed42ceadc414710dc9ca5877d4279216"></script>
@@ -262,6 +262,9 @@ ${jsonLd(p, url, img, related)}
       <a href="/">العودة إلى المتجر</a>
     </div>
   </footer>
+  <script src="/config.js"></script>
+  <script src="/api.js"></script>
+  <script src="/analytics.js?v=20261215"></script>
 </body>
 </html>
 `;
@@ -310,6 +313,20 @@ ${urls
 </urlset>
 `;
 fs.writeFileSync('sitemap.xml', sitemap, 'utf8');
+
+/* أسعار المنتجات للخادم: الخادم يحسب الطلب من هذه القائمة لا من المتصفح. */
+const catalog = products.map((p) => ({
+  id: p.id,
+  code: p.code || '',
+  name: p.name,
+  price: Number(p.price) || 0,
+}));
+fs.writeFileSync(
+  path.join('worker', 'src', 'catalog.js'),
+  `/**\n * قائمة أسعار المنتجات للخادم (مولّدة من products.js — لا تحررها يدوياً).\n * أعد التوليد: node scripts/gen-product-pages.mjs\n */\nexport const CATALOG = ${JSON.stringify(catalog, null, 2)};\n`,
+  'utf8',
+);
+console.log('catalog written: worker/src/catalog.js | items:', catalog.length);
 
 console.log('pages written:', written, '| sitemap urls:', urls.length);
 console.log('files:', products.map((p) => `p/${slugOf(p)}/index.html`).join(' '));

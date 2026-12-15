@@ -1336,3 +1336,13 @@ body.checkout-open { overflow: hidden; }
   .rewards-top { grid-template-columns: 1fr; }
   .reward-task { flex-direction: column; align-items: stretch; }
 }
+
+/* الأسئلة الشائعة */
+.faq-list{display:grid;gap:12px;max-width:860px;margin:0 auto}
+.faq-item{background:#fff;border:1px solid #eddfd4;border-radius:16px;padding:14px 18px}
+.faq-item summary{cursor:pointer;font-weight:700;list-style:none;display:flex;justify-content:space-between;gap:12px;align-items:center}
+.faq-item summary::-webkit-details-marker{display:none}
+.faq-item summary::after{content:"+";color:#8b5e4b;font-weight:800;font-size:1.2rem;line-height:1}
+.faq-item[open] summary::after{content:"−"}
+.faq-item p{margin:10px 0 0;color:#4a3c36;font-size:.95rem}
+.faq-item p a{color:#8b5e4b;font-weight:700}

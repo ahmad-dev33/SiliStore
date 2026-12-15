@@ -114,43 +114,6 @@ window.ADS_CONFIG = {
     track(frame, width, height, maxHeight);
   }
 
-  // إعلان نيتف داخل رسالة تأكيد الطلب.
-  // لا يُحمّل مع الصفحة: يُحمّل فقط عندما تصبح الرسالة مرئية، حتى لا يُحتسب ظهور مخفي.
-  const ORDER_AD_HTML = `
-    <div id="container-ed42ceadc414710dc9ca5877d4279216"></div>
-    <script async data-cfasync="false" src="https://bauval.org/21/ed42ceadc414710dc9ca5877d4279216"><\/script>
-  `;
-  let orderAdShown = false;
-
-  window.SiliAds = {
-    showOrderAd() {
-      const slot = document.getElementById("orderAd");
-      if (!slot || orderAdShown) return;
-      orderAdShown = true;
-
-      const frame = document.createElement("div");
-      frame.className = "ad-frame";
-      const scaler = document.createElement("div");
-      scaler.className = "ad-scaler";
-      scaler.style.width = "728px";
-      scaler.style.height = "90px";
-      const holder = document.createElement("div");
-      holder.className = "ad-holder";
-      const note = document.createElement("div");
-      note.className = "ad-note";
-      note.textContent = "مساحة إعلانية";
-
-      scaler.appendChild(holder);
-      frame.appendChild(scaler);
-      slot.appendChild(frame);
-      slot.appendChild(note);
-      slot.classList.add("has-ad", "has-code");
-
-      injectHtml(holder, ORDER_AD_HTML);
-      track(frame, 728, 90, 230);
-    },
-  };
-
   setupRails();
   setupSlot("adBanner", 300, 250, 0);
   setupSlot("adWide", 728, 90, 0);

@@ -10,5 +10,9 @@ database_name = "sili_store"
 database_id = "69e50a64-547d-465a-baa2-e1b425c70d7e"
 
 [vars]
-# ضع نطاق الموقع بعد النشر، أو اترك * للتجربة.
-ALLOWED_ORIGINS = "*"
+# نطاق الموقع فقط (CORS).
+ALLOWED_ORIGINS = "https://silistore.pages.dev"
+# بريد المتجر: تصل إليه نسخة كل طلب جديد (عبر Brevo).
+STORE_EMAIL = "ahmad.dana963@proton.me"
+# بريد المرسل الموثّق في Brevo إن اختلف عن بريد المتجر.
+STORE_FROM = "ahmad.dana963@proton.me"

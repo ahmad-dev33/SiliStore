@@ -46,6 +46,9 @@ corset/
 ├─ analytics.js            ★ إرسال أحداث الزيارة ومشاهدة الإعلان ونقرته إلى الخادم
 ├─ products.js             ★ مصدر المنتجات (27 منتجاً) — تقرأه الواجهة ومولد الصفحات
 ├─ p/<slug>/index.html     ★ 27 صفحة منتج ثابتة (مولّدة — لا تحررها يدوياً)
+├─ about/ shipping/ returns/ privacy/   صفحات ثابتة (من نحن، الشحن، الاستبدال والإرجاع، الخصوصية)
+├─ track/                  صفحة تتبع الطلب (رقم الطلب + رقم الجوال) — noindex
+├─ assets/pages.css        تنسيق الصفحات الثابتة (about, shipping, returns, privacy, track)
 ├─ 404.html                صفحة الخطأ (noindex, follow)
 ├─ robots.txt              يمنع /admin و/admin/ و/worker/ ويشير للخريطة
 ├─ sitemap.xml             28 رابطاً (الرئيسية + 27 منتج)
@@ -106,7 +109,8 @@ node scripts/push.mjs sitemap.xml p/*/index.html
 ## 6) SEO — الحالة
 
 - Search Console: **تم التحقق** (`https://silistore.pages.dev/`، URL prefix) بملف HTML + وسم meta في `index.html` سطر 5.
-- `sitemap.xml` أُرسل بنجاح (28 رابطاً). **انتظر الفهرسة** — لا تعِد الإرسال.
+- `sitemap.xml` يشمل الرئيسية + 4 صفحات معلومات + 27 منتج (32 رابطاً).
+- الرئيسية فيها قسم «الأسئلة الشائعة» مع JSON-LD نوع `FAQPage`.
 - `robots.txt` يسمح بالزحف، ويمنع `/admin` و`/worker`.
 - `_headers` يضبط `nosniff` و`Referrer-Policy` و`X-Frame-Options` و`Content-Type` للخريطة.
 - لا `noindex` على صفحات المنتجات. لا `X-Robots-Tag` على `/p/`.
@@ -133,7 +137,7 @@ node scripts/push.mjs sitemap.xml p/*/index.html
 
 ## 8) الخادم (Worker)
 
-- `worker/src/index.js` كل المسارات: `/api/health`، `/api/track`، `/api/auth/*`، `/api/orders`، `/api/orders/mine`، `/api/rewards*`، `/api/admin/orders`، `/api/admin/orders/:id/status`، `/api/admin/stats`، `/api/admin/analytics`.
+- `worker/src/index.js` كل المسارات: `/api/health`، `/api/track`، `/api/auth/*`، `/api/orders`، `/api/orders/mine`، `/api/orders/track`، `/api/rewards*`، `/api/admin/orders`، `/api/admin/orders/:id/status`، `/api/admin/stats`، `/api/admin/analytics`.
 - القاعدة: D1 `sili_store` (`database_id = 69e50a64-547d-465a-baa2-e1b425c70d7e`).
 - **أسعار الطلبات تُحسب في الخادم** من `worker/src/catalog.js`، وليس من السلة في المتصفح. أي منتج غير موجود في الكتالوج يُرفض.
 - **الحماية:** دخول `/admin/` يتحقق منه الخادم بمفتاح `ADMIN_TOKEN` (لا كلمة مرور في الكود). رمز الجلسة ورمز GitHub يُخزنان في `sessionStorage` (تبويب واحد). مكافآت المحفظة والسلسلة تُحدّث بتحديث شرطي في D1 لمنع التكرار. CORS محدود بنطاق الموقع.

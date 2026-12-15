@@ -43,6 +43,7 @@ corset/
 ├─ api.js                  كل نداءات الخادم (window.SiliApi)
 ├─ config.js               apiBase
 ├─ ads.js                  ضبط أحجام الإعلانات + إعلان رسالة تأكيد الطلب (نيتف)
+├─ analytics.js            ★ إرسال أحداث الزيارة ومشاهدة الإعلان ونقرته إلى الخادم
 ├─ products.js             ★ مصدر المنتجات (27 منتجاً) — تقرأه الواجهة ومولد الصفحات
 ├─ p/<slug>/index.html     ★ 27 صفحة منتج ثابتة (مولّدة — لا تحررها يدوياً)
 ├─ 404.html                صفحة الخطأ (noindex, follow)
@@ -55,12 +56,14 @@ corset/
 ├─ assets/                 صور المنتجات والشعار (تُنشر على جذر الموقع: /E1%20corset.jpg)
 │  └─ brand/               شعارات SVG + README
 ├─ scripts/
-│  ├─ gen-product-pages.mjs  ★ يبني p/*/index.html + sitemap.xml من products.js
+│  ├─ gen-product-pages.mjs  ★ يبني p/*/index.html + sitemap.xml + worker/src/catalog.js من products.js
 │  └─ push.mjs               ★ يدفع ملفات مختارة إلى GitHub
 ├─ ads/                    مواد تسويقية (ريلز، بوسترات، نصوص إنستغرام) + POSTING-PLAN.md
 └─ worker/                 الخادم (لا يُحمّل في المتصفح)
    ├─ src/index.js         كل مسارات API
-   ├─ schema.sql           جداول D1 (users, sessions, orders, rewards…)
+   ├─ src/catalog.js       ★ أسعار المنتجات للخادم (مولّد — لا تحرره يدوياً)
+   ├─ schema.sql           جداول D1 (users, sessions, orders, rewards, analytics_events)
+   ├─ analytics.sql        جدول الزيارات والإعلانات (منفّذ على D1)
    ├─ migrate-rewards.sql  ترقية المكافآت
    ├─ wrangler.toml        الإعدادات + ALLOWED_ORIGINS + STORE_EMAIL
    ├─ gmail-relay.gs       سكربت Apps Script (وسيط بريد)
@@ -92,8 +95,9 @@ node scripts/push.mjs sitemap.xml p/*/index.html
 - بعد أي تعديل على المنتجات (من `/admin` أو يدوياً) أعد التوليد:
   ```bash
   node scripts/gen-product-pages.mjs
-  node scripts/push.mjs sitemap.xml p/*/index.html
+  node scripts/push.mjs sitemap.xml p/*/index.html worker/src/catalog.js
   ```
+- المولد يكتب أيضاً `worker/src/catalog.js` (أسعار المنتجات المعتمدة في الخادم). بعد تعديل المنتجات انشر الـWorker: `cd worker && npx wrangler deploy`.
 - قاعدة الـslug: lowercase → `+` تصبح `-plus` → غير `[a-z0-9]` يصير `-`. (`A1+` ← `a1-plus`).
 - كل صفحة منتج تحوي: title، description ≤158، canonical، OG/Twitter، JSON-LD (Product + BreadcrumbList)، المقاسات، شروط الدفع والتوصيل، زر واتساب، إعلان نيتف واحد، 4 منتجات من نفس المجموعة.
 - في التذييل الرئيسي قائمة **ثابتة** بكل المنتجات (27 رابطاً) يراها Google بلا جافاسكربت.
@@ -129,12 +133,15 @@ node scripts/push.mjs sitemap.xml p/*/index.html
 
 ## 8) الخادم (Worker)
 
-- `worker/src/index.js` كل المسارات: `/api/health`، `/api/auth/*`، `/api/orders`، `/api/orders/mine`، `/api/admin/orders`، `/api/admin/orders/:id/status`، `/api/admin/stats`.
+- `worker/src/index.js` كل المسارات: `/api/health`، `/api/track`، `/api/auth/*`، `/api/orders`، `/api/orders/mine`، `/api/rewards*`، `/api/admin/orders`، `/api/admin/orders/:id/status`، `/api/admin/stats`، `/api/admin/analytics`.
 - القاعدة: D1 `sili_store` (`database_id = 69e50a64-547d-465a-baa2-e1b425c70d7e`).
+- **أسعار الطلبات تُحسب في الخادم** من `worker/src/catalog.js`، وليس من السلة في المتصفح. أي منتج غير موجود في الكتالوج يُرفض.
+- **الحماية:** دخول `/admin/` يتحقق منه الخادم بمفتاح `ADMIN_TOKEN` (لا كلمة مرور في الكود). رمز الجلسة ورمز GitHub يُخزنان في `sessionStorage` (تبويب واحد). مكافآت المحفظة والسلسلة تُحدّث بتحديث شرطي في D1 لمنع التكرار. CORS محدود بنطاق الموقع.
+- **التحليلات:** `analytics.js` يرسل `visit` / `ad_view` / `ad_click` إلى `/api/track`، والخادم يربط الحدث بالحساب من رمز الجلسة. لوحة `/admin/` تعرضها في قسم «زيارات الموقع والإعلانات». أسماء الحسابات لا تُقبل من المتصفح.
 - بريد الطلبات عبر Brevo من الخادم (لا من المتصفح). `STORE_EMAIL=ahmad.dana963@proton.me`.
 - النشر: `cd worker && npx wrangler deploy` (يحتاج تسجيل دخول Cloudflare لصاحب الحساب).
 - `worker/node_modules` مثبت. لا تحذفه.
-- `ADMIN_TOKEN` سِر في Cloudflare وموجود محلياً في `worker/admin-token.txt`.
+- `ADMIN_TOKEN` سِر في Cloudflare وموجود محلياً في `worker/admin-token.txt`. هذا المفتاح هو كلمة دخول `/admin/` الآن.
 
 ## 9) المتبقي / أفكار معلّقة
 

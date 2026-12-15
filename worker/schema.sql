@@ -8,7 +8,12 @@ CREATE TABLE IF NOT EXISTS users (
   address TEXT,
   password_hash TEXT NOT NULL,
   salt TEXT NOT NULL,
-  created_at TEXT NOT NULL
+  created_at TEXT NOT NULL,
+  wallet INTEGER NOT NULL DEFAULT 0,
+  streak INTEGER NOT NULL DEFAULT 0,
+  last_checkin TEXT,
+  last_ad TEXT,
+  free_delivery INTEGER NOT NULL DEFAULT 0
 );
 
 CREATE TABLE IF NOT EXISTS sessions (
@@ -29,6 +34,7 @@ CREATE TABLE IF NOT EXISTS orders (
   note TEXT,
   items TEXT NOT NULL,
   total INTEGER NOT NULL DEFAULT 0,
+  discount INTEGER NOT NULL DEFAULT 0,
   status TEXT NOT NULL DEFAULT 'pending',
   created_at TEXT NOT NULL,
   updated_at TEXT NOT NULL
@@ -36,3 +42,17 @@ CREATE TABLE IF NOT EXISTS orders (
 
 CREATE INDEX IF NOT EXISTS idx_orders_user ON orders(user_id);
 CREATE INDEX IF NOT EXISTS idx_orders_status ON orders(status);
+
+CREATE TABLE IF NOT EXISTS analytics_events (
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  type TEXT NOT NULL,
+  path TEXT,
+  ad_id TEXT,
+  user_id INTEGER REFERENCES users(id) ON DELETE SET NULL,
+  user_name TEXT,
+  visitor_id TEXT,
+  created_at TEXT NOT NULL
+);
+
+CREATE INDEX IF NOT EXISTS idx_analytics_type ON analytics_events(type, created_at);
+CREATE INDEX IF NOT EXISTS idx_analytics_user ON analytics_events(user_id);

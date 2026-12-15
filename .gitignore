@@ -12,3 +12,5 @@ worker/node_modules/
 worker/.wrangler/
 .wrangler/
 .freebuff/
+worker/admin-token.txt
+worker/login.log

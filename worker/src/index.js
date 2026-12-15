@@ -4,6 +4,8 @@
  * المسارات:
  *   GET  /api/health
  *   POST /api/track          { event, path, adId, visitorId } (Bearer اختياري)
+ *   GET  /api/reviews?product=ID      تقييمات المنتج (عام)
+ *   POST /api/reviews        { productId, rating, comment } (Bearer)
  *   POST /api/auth/register   { name, phone, address, password }
  *   POST /api/auth/login      { phone, password }
  *   POST /api/auth/logout     (Bearer)
@@ -57,7 +59,7 @@ function corsHeaders(request, env) {
   const allow = list.includes("*") ? "*" : list.includes(origin) ? origin : list[0] || "*";
   return {
     "Access-Control-Allow-Origin": allow,
-    "Access-Control-Allow-Methods": "GET, POST, OPTIONS",
+    "Access-Control-Allow-Methods": "GET, POST, DELETE, OPTIONS",
     "Access-Control-Allow-Headers": "Content-Type, Authorization",
     "Access-Control-Max-Age": "86400",
     Vary: "Origin",
@@ -607,6 +609,88 @@ async function trackOrder(request, env, cors, url) {
   );
 }
 
+/* ---------------- تقييمات المنتجات ---------------- */
+
+async function productReviews(request, env, cors, url) {
+  const product = String(url.searchParams.get("product") || "").trim().slice(0, 60);
+  if (!product) return bad("معرّف المنتج مفقود.", 400, cors);
+  const rows = await env.DB.prepare(
+    "SELECT id, user_name, rating, comment, created_at FROM reviews WHERE product_id = ? COLLATE NOCASE ORDER BY created_at DESC LIMIT 50",
+  )
+    .bind(product)
+    .all();
+  const agg = await env.DB.prepare(
+    "SELECT COUNT(*) AS count, COALESCE(AVG(rating), 0) AS average FROM reviews WHERE product_id = ? COLLATE NOCASE",
+  )
+    .bind(product)
+    .first();
+  return reply(
+    {
+      average: Math.round(Number(agg?.average || 0) * 10) / 10,
+      count: Number(agg?.count || 0),
+      reviews: (rows.results || []).map((r) => ({
+        id: r.id,
+        name: r.user_name || "مشتري",
+        rating: Number(r.rating || 0),
+        comment: r.comment || "",
+        createdAt: r.created_at,
+      })),
+    },
+    200,
+    cors,
+  );
+}
+
+async function submitReview(request, env, cors) {
+  const user = await currentUser(request, env);
+  if (!user) return bad("سجّل الدخول أولاً لإضافة تقييم.", 401, cors);
+  const body = await request.json().catch(() => null);
+  if (!body) return bad("طلب غير صالح.", 400, cors);
+  const product = PRICE_BY_KEY.get(String(body.productId || "").trim().toUpperCase());
+  if (!product) return bad("منتج غير معروف.", 400, cors);
+  const rating = Number.parseInt(body.rating, 10);
+  if (!Number.isInteger(rating) || rating < 1 || rating > 5) return bad("اختر تقييماً من 1 إلى 5 نجوم.", 400, cors);
+  const comment = String(body.comment || "").trim().slice(0, 300);
+  const now = new Date().toISOString();
+  await env.DB.prepare(
+    `INSERT INTO reviews (product_id, user_id, user_name, rating, comment, created_at)
+     VALUES (?, ?, ?, ?, ?, ?)
+     ON CONFLICT(product_id, user_id) DO UPDATE SET rating = excluded.rating, comment = excluded.comment, user_name = excluded.user_name, created_at = excluded.created_at`,
+  )
+    .bind(String(product.id), user.id, String(user.name || "مشتري").slice(0, 80), rating, comment, now)
+    .run();
+  return reply({ ok: true }, 200, cors);
+}
+
+async function adminReviews(request, env, cors) {
+  const rows = await env.DB.prepare(
+    `SELECT r.id, r.product_id, r.user_id, r.user_name, r.rating, r.comment, r.created_at, COALESCE(u.phone, '') AS phone
+       FROM reviews r LEFT JOIN users u ON u.id = r.user_id
+      ORDER BY r.id DESC LIMIT 200`,
+  ).all();
+  return reply(
+    {
+      reviews: (rows.results || []).map((r) => ({
+        id: r.id,
+        productId: r.product_id,
+        userId: r.user_id,
+        name: r.user_name || "",
+        phone: r.phone || "",
+        rating: Number(r.rating || 0),
+        comment: r.comment || "",
+        createdAt: r.created_at,
+      })),
+    },
+    200,
+    cors,
+  );
+}
+
+async function deleteReview(request, env, cors, id) {
+  await env.DB.prepare("DELETE FROM reviews WHERE id = ?").bind(id).run();
+  return reply({ ok: true }, 200, cors);
+}
+
 /* ---------------- التتبّع (زيارات وإعلانات) ---------------- */
 
 const TRACK_EVENTS = ["visit", "ad_view", "ad_click"];
@@ -774,6 +858,9 @@ export default {
 
       if (path === "/api/track" && request.method === "POST") return await trackEvent(request, env, cors);
 
+      if (path === "/api/reviews" && request.method === "GET") return await productReviews(request, env, cors, url);
+      if (path === "/api/reviews" && request.method === "POST") return await submitReview(request, env, cors);
+
       if (path === "/api/auth/register" && request.method === "POST") return await register(request, env, cors);
       if (path === "/api/auth/login" && request.method === "POST") return await login(request, env, cors);
       if (path === "/api/auth/logout" && request.method === "POST") return await logout(request, env, cors);
@@ -793,6 +880,10 @@ export default {
         if (path === "/api/admin/orders" && request.method === "GET") return await adminOrders(request, env, cors);
         if (path === "/api/admin/stats" && request.method === "GET") return await adminStats(request, env, cors);
         if (path === "/api/admin/analytics" && request.method === "GET") return await adminAnalytics(request, env, cors);
+        if (path === "/api/admin/reviews" && request.method === "GET") return await adminReviews(request, env, cors);
+
+        const revMatch = path.match(/^\/api\/admin\/reviews\/(\d+)$/);
+        if (revMatch && request.method === "DELETE") return await deleteReview(request, env, cors, Number(revMatch[1]));
 
         const match = path.match(/^\/api\/admin\/orders\/(\d+)\/status$/);
         if (match && request.method === "POST") return await setOrderStatus(request, env, cors, Number(match[1]));

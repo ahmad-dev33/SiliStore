@@ -295,10 +295,20 @@ ${jsonLd(p, url, img, related)}
         </ul>
       </div>
     </article>
-    <section class="ad-slot" data-ad-id="product-native" aria-label="مساحة إعلانية">
-      <div class="ad-holder" id="container-ed42ceadc414710dc9ca5877d4279216"></div>
+    <section class="ad-slot" data-ad-id="product-banner" aria-label="مساحة إعلانية">
+      <div class="ad-holder">
+        <script>
+          atOptions = {
+            'key' : 'eb8fb9596d1aa99c097c96400781c22e',
+            'format' : 'iframe',
+            'height' : 250,
+            'width' : 300,
+            'params' : {}
+          };
+        </script>
+        <script data-cfasync="false" src="https://bauval.org/22/eb8fb9596d1aa99c097c96400781c22e"></script>
+      </div>
       <span class="ad-note">مساحة إعلانية</span>
-      <script async data-cfasync="false" src="https://bauval.org/21/ed42ceadc414710dc9ca5877d4279216"></script>
     </section>
     ${relatedHtml(p, related)}
     <section class="reviews" id="reviews" data-product-id="${esc(String(p.id))}">
@@ -443,10 +453,20 @@ ${JSON.stringify(ld, null, 2)}
     <div class="cat-grid">
       ${cards}
     </div>
-    <section class="ad-slot" data-ad-id="category-native" aria-label="مساحة إعلانية">
-      <div class="ad-holder" id="container-ed42ceadc414710dc9ca5877d4279216"></div>
+    <section class="ad-slot" data-ad-id="category-banner" aria-label="مساحة إعلانية">
+      <div class="ad-holder">
+        <script>
+          atOptions = {
+            'key' : 'eb8fb9596d1aa99c097c96400781c22e',
+            'format' : 'iframe',
+            'height' : 250,
+            'width' : 300,
+            'params' : {}
+          };
+        </script>
+        <script data-cfasync="false" src="https://bauval.org/22/eb8fb9596d1aa99c097c96400781c22e"></script>
+      </div>
       <span class="ad-note">مساحة إعلانية</span>
-      <script async data-cfasync="false" src="https://bauval.org/21/ed42ceadc414710dc9ca5877d4279216"></script>
     </section>
   </main>
   <footer>

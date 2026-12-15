@@ -44,6 +44,8 @@ corset/
 ├─ config.js               apiBase
 ├─ ads.js                  ضبط أحجام الإعلانات + إعلان رسالة تأكيد الطلب (نيتف)
 ├─ analytics.js            ★ إرسال أحداث الزيارة ومشاهدة الإعلان ونقرته إلى الخادم
+├─ reviews.js              ★ تقييمات المنتجات (نجوم + تعليق) لصفحات /p/
+├─ c/<slug>/index.html     ★ 12 صفحة قسم (مولّدة — لا تحررها يدوياً)
 ├─ products.js             ★ مصدر المنتجات (27 منتجاً) — تقرأه الواجهة ومولد الصفحات
 ├─ p/<slug>/index.html     ★ 27 صفحة منتج ثابتة (مولّدة — لا تحررها يدوياً)
 ├─ about/ shipping/ returns/ privacy/   صفحات ثابتة (من نحن، الشحن، الاستبدال والإرجاع، الخصوصية)
@@ -56,7 +58,8 @@ corset/
 ├─ googlec21de1424b895a5e.html   ملف تحقق Search Console (53 بايت، بلا سطر زائد)
 ├─ admin.html              يحوّل إلى /admin/
 ├─ admin/                  لوحة التحكم (index.html، admin.js، admin.css)
-├─ assets/                 صور المنتجات والشعار (تُنشر على جذر الموقع: /E1%20corset.jpg)
+├─ assets/                 الشعار وصور رمز شام كاش
+│  └─ images/              ★ صور المنتجات بأسماء واضحة بصيغة webp (مثل /assets/images/e1-men-compression-vest.webp)
 │  └─ brand/               شعارات SVG + README
 ├─ scripts/
 │  ├─ gen-product-pages.mjs  ★ يبني p/*/index.html + sitemap.xml + worker/src/catalog.js من products.js
@@ -90,7 +93,8 @@ node scripts/push.mjs sitemap.xml p/*/index.html
   ```
 - عند تعديل `styles.css` أو `app.js` ارفع رقم الإصدار في `index.html` (`?v=YYYYMMDD`) لتفادي التخزين المؤقت.
 - أي ملف `.html` على Pages يُحوَّل 308 إلى المسار بلا امتداد. لذلك صفحات المنتجات مجلدات `p/<slug>/index.html`.
-- الصور في `assets/` منشورة على **جذر** الموقع (المسار `/اسم الصورة.jpg`)، وصفحات المنتجات تستخدم مساراً مطلقاً `https://silistore.pages.dev/...`.
+- صور المنتجات في `assets/images/` بصيغة webp وأسماء واضحة (مثل `/assets/images/e1-men-compression-vest.webp`)، وصفحات المنتجات تستخدم مساراً مطلقاً `https://silistore.pages.dev/assets/images/...`.
+- بعض المنتجات تشترك في نفس الصورة. لتغيير صورة منتج: عدّل `products.js` ثم أعد التوليد.
 
 ## 5) المنتجات وصفحات المنتجات
 
@@ -100,7 +104,7 @@ node scripts/push.mjs sitemap.xml p/*/index.html
   node scripts/gen-product-pages.mjs
   node scripts/push.mjs sitemap.xml p/*/index.html worker/src/catalog.js
   ```
-- المولد يكتب أيضاً `worker/src/catalog.js` (أسعار المنتجات المعتمدة في الخادم). بعد تعديل المنتجات انشر الـWorker: `cd worker && npx wrangler deploy`.
+- المولد يكتب أيضاً `worker/src/catalog.js` (أسعار المنتجات المعتمدة في الخادم) و 12 صفحة قسم في `c/<slug>/`. بعد تعديل المنتجات انشر الـWorker: `cd worker && npx wrangler deploy`.
 - قاعدة الـslug: lowercase → `+` تصبح `-plus` → غير `[a-z0-9]` يصير `-`. (`A1+` ← `a1-plus`).
 - كل صفحة منتج تحوي: title، description ≤158، canonical، OG/Twitter، JSON-LD (Product + BreadcrumbList)، المقاسات، شروط الدفع والتوصيل، زر واتساب، إعلان نيتف واحد، 4 منتجات من نفس المجموعة.
 - في التذييل الرئيسي قائمة **ثابتة** بكل المنتجات (27 رابطاً) يراها Google بلا جافاسكربت.
@@ -109,7 +113,7 @@ node scripts/push.mjs sitemap.xml p/*/index.html
 ## 6) SEO — الحالة
 
 - Search Console: **تم التحقق** (`https://silistore.pages.dev/`، URL prefix) بملف HTML + وسم meta في `index.html` سطر 5.
-- `sitemap.xml` يشمل الرئيسية + 4 صفحات معلومات + 27 منتج (32 رابطاً).
+- `sitemap.xml` يشمل الرئيسية + 4 صفحات معلومات + 12 قسم + 27 منتج (44 رابطاً).
 - الرئيسية فيها قسم «الأسئلة الشائعة» مع JSON-LD نوع `FAQPage`.
 - `robots.txt` يسمح بالزحف، ويمنع `/admin` و`/worker`.
 - `_headers` يضبط `nosniff` و`Referrer-Policy` و`X-Frame-Options` و`Content-Type` للخريطة.
@@ -137,7 +141,8 @@ node scripts/push.mjs sitemap.xml p/*/index.html
 
 ## 8) الخادم (Worker)
 
-- `worker/src/index.js` كل المسارات: `/api/health`، `/api/track`، `/api/auth/*`، `/api/orders`، `/api/orders/mine`، `/api/orders/track`، `/api/rewards*`، `/api/admin/orders`، `/api/admin/orders/:id/status`، `/api/admin/stats`، `/api/admin/analytics`.
+- `worker/src/index.js` كل المسارات: `/api/health`، `/api/track`، `/api/reviews` (GET/POST)، `/api/auth/*`، `/api/orders`، `/api/orders/mine`، `/api/orders/track`، `/api/rewards*`، `/api/admin/orders`، `/api/admin/orders/:id/status`، `/api/admin/stats`، `/api/admin/analytics`، `/api/admin/reviews` (GET) و`/api/admin/reviews/:id` (DELETE).
+- التقييمات في جدول D1 `reviews` (`worker/reviews.sql`): تقييم واحد لكل مستخدم لكل منتج (1–5 نجوم + تعليق حتى 300 حرف). الاسم يأتي من الحساب لا من المتصفح.
 - القاعدة: D1 `sili_store` (`database_id = 69e50a64-547d-465a-baa2-e1b425c70d7e`).
 - **أسعار الطلبات تُحسب في الخادم** من `worker/src/catalog.js`، وليس من السلة في المتصفح. أي منتج غير موجود في الكتالوج يُرفض.
 - **الحماية:** دخول `/admin/` يتحقق منه الخادم بمفتاح `ADMIN_TOKEN` (لا كلمة مرور في الكود). رمز الجلسة ورمز GitHub يُخزنان في `sessionStorage` (تبويب واحد). مكافآت المحفظة والسلسلة تُحدّث بتحديث شرطي في D1 لمنع التكرار. CORS محدود بنطاق الموقع.

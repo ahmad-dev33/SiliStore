@@ -41,6 +41,9 @@
     /** إنشاء طلب جديد. items = [{ id, code, name, size, qty, price }] */
     createOrder: (order) => request("/api/orders", { method: "POST", body: order }),
     myOrders: () => request("/api/orders/mine"),
+    /** تتبع طلب برقمه ورقم الجوال (بدون تسجيل دخول). */
+    trackOrder: (number, phone) =>
+      request(`/api/orders/track?number=${encodeURIComponent(number)}&phone=${encodeURIComponent(phone)}`),
     /** حالة المحفظة والمكافآت اليومية. */
     rewards: () => request("/api/rewards"),
     checkin: () => request("/api/rewards/checkin", { method: "POST" }),

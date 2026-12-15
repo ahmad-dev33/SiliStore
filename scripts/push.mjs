@@ -4,6 +4,7 @@
  *
  * الاستعمال من جذر المشروع:
  *   node scripts/push.mjs index.html styles.css p/e1/index.html
+ *   node scripts/push.mjs --delete "Old image.jpg"   # حذف ملفات من المستودع
  *
  * لا يرفع إلا الملفات التي تمرّرها. لا تمرّر secrets/ أبداً.
  */
@@ -21,7 +22,10 @@ if (!fs.existsSync(tokenFile)) {
 }
 const token = fs.readFileSync(tokenFile, "utf8").trim();
 
-const files = process.argv.slice(2).map((f) => f.replace(/\\/g, "/"));
+let args = process.argv.slice(2).map((f) => f.replace(/\\/g, "/"));
+const deleting = args[0] === "--delete";
+if (deleting) args = args.slice(1);
+const files = args;
 if (!files.length) {
   console.error("pass file paths relative to project root, e.g. index.html p/e1/index.html");
   process.exit(1);
@@ -52,6 +56,26 @@ async function sha(p) {
   if (r.status === 404) return null;
   if (r.status !== 200) throw new Error(`GET ${p} -> ${r.status}`);
   return JSON.parse(r.body).sha;
+}
+
+if (deleting) {
+  for (const file of files) {
+    const current = await sha(encodeURIComponent(file).replace(/%2F/g, "/"));
+    if (!current) {
+      console.log(`${file} -> already absent`);
+      continue;
+    }
+    const r = await gh(encodeURIComponent(file).replace(/%2F/g, "/"), {
+      method: "DELETE",
+      body: JSON.stringify({ message: `Delete ${file}`, sha: current, branch }),
+    });
+    console.log(`${file} -> ${r.status} (deleted)`);
+    if (r.status !== 200) {
+      console.log(r.body.slice(0, 400));
+      process.exit(1);
+    }
+  }
+  process.exit(0);
 }
 
 for (const file of files) {

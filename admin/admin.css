@@ -351,3 +351,10 @@ code {
 .order-status.pending { background: #fbeee0; color: #9a6a24; }
 .order-status.delivered { background: #e8f1e6; color: #2f6b4f; }
 .order-status.cancelled { background: #f4e6e3; color: #a0463a; }
+
+/* ---------------- الزيارات والإعلانات ---------------- */
+.analytics-subtitle {
+  margin: 20px 0 10px;
+  font-size: 1rem;
+  color: var(--primary-deep);
+}

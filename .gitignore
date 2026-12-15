@@ -1,0 +1,14 @@
+# أسرار ومفاتيح — لا تُرفع إلى GitHub ولا إلى الموقع
+secrets/
+.env
+*api key*.txt
+
+# أرشيف وملفات محلية
+archive/
+.cloud-attachments/
+
+# أدوات
+worker/node_modules/
+worker/.wrangler/
+.wrangler/
+.freebuff/

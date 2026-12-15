@@ -118,7 +118,7 @@ const relatedHtml = (p, list) => {
       ${list
         .map(
           (r) => `<a class="rel-card" href="/p/${slugOf(r)}/">
-        <span class="rel-img">${/<^/.test('') ? '' : ''}<img src="${esc(srcOf(r))}" alt="${esc(r.name)}" loading="lazy" width="120" height="120"></span>
+        <span class="rel-img">${/<^/.test('') ? '' : ''}<img src="${esc(srcOf(r))}" alt="${esc(r.name)}" loading="lazy" decoding="async" width="120" height="120"></span>
         <span class="rel-name">${esc(r.name)}</span>
         <span class="rel-price">${esc(money(r.price))}</span>
       </a>`
@@ -211,6 +211,7 @@ ${jsonLd(p, url, img, related)}
     .rel-price{color:var(--primary);font-weight:700;font-size:.85rem}
     footer{border-top:1px solid var(--line);background:#fff;padding:22px 0;font-size:.88rem;color:var(--muted)}
     footer .wrap{display:flex;flex-wrap:wrap;gap:12px;justify-content:space-between;align-items:center}
+    .foot-links{display:flex;flex-wrap:wrap;gap:14px}
     footer a{color:var(--primary);text-decoration:none;font-weight:700}
   </style>
 </head>
@@ -229,7 +230,7 @@ ${jsonLd(p, url, img, related)}
     <nav class="crumbs"><a href="/">الرئيسية</a> › <a href="/#products">${esc(category)}</a> › <span>${esc(p.name)}</span></nav>
     <article class="card">
       <div class="media">
-        <img src="${esc(srcOf(p))}" alt="${esc(p.name)}${p.code ? ' — ' + esc(p.code) : ''}" width="900" height="900">
+        <img src="${esc(srcOf(p))}" alt="${esc(p.name)}${p.code ? ' — ' + esc(p.code) : ''}" width="900" height="900" loading="eager" fetchpriority="high" decoding="async">
       </div>
       <div>
         ${p.badge ? `<span class="badge">${esc(p.badge)}</span>` : ''}
@@ -259,7 +260,14 @@ ${jsonLd(p, url, img, related)}
   <footer>
     <div class="wrap">
       <span>Sili Store — مشدات وكورسيهات طبية وتجميلية</span>
-      <a href="/">العودة إلى المتجر</a>
+      <nav class="foot-links">
+        <a href="/about/">من نحن</a>
+        <a href="/shipping/">الشحن</a>
+        <a href="/returns/">الاستبدال والإرجاع</a>
+        <a href="/privacy/">الخصوصية</a>
+        <a href="/track/">تتبع الطلب</a>
+        <a href="/">العودة إلى المتجر</a>
+      </nav>
     </div>
   </footer>
   <script src="/config.js"></script>
@@ -296,6 +304,10 @@ products.forEach((p) => {
 const today = new Date().toISOString().slice(0, 10);
 const urls = [
   { loc: `${SITE}/`, pri: '1.0', freq: 'weekly' },
+  { loc: `${SITE}/about/`, pri: '0.4', freq: 'monthly' },
+  { loc: `${SITE}/shipping/`, pri: '0.4', freq: 'monthly' },
+  { loc: `${SITE}/returns/`, pri: '0.4', freq: 'monthly' },
+  { loc: `${SITE}/privacy/`, pri: '0.3', freq: 'yearly' },
   ...products.map((p) => ({ loc: `${SITE}/p/${slugOf(p)}/`, pri: '0.8', freq: 'monthly' })),
 ];
 const sitemap = `<?xml version="1.0" encoding="UTF-8"?>

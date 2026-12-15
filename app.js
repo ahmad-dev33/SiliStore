@@ -830,11 +830,8 @@ function setupForm() {
         }
         ${fallback}
         <p class="account-note">أرسلنا تفاصيل الطلب إلى واتساب المتجر وإلى بريده. ${escapeHtml(successPaymentNote(data.payment))}</p>
-        <div class="order-ad" id="orderAd" aria-label="مساحة إعلانية"></div>
       </div>`;
     successBox.classList.remove("hidden");
-    // الإعلان يُحمَّل الآن فقط، حين تصبح الرسالة مرئية للزائر.
-    window.SiliAds?.showOrderAd?.();
     orderForm?.classList.add("is-sent");
     successBox.scrollIntoView({ behavior: "smooth", block: "center" });
   }

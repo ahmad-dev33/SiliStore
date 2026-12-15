@@ -9,7 +9,7 @@ import path from 'path';
 const SITE = 'https://silistore.pages.dev';
 const PHONE = '963991189602';
 const CURRENCY = 'ل.س';
-const FALLBACK_IMG = `${SITE}/Gemini_Generated_Image_10uisp10uisp10ui.jpg`;
+const FALLBACK_IMG = `${SITE}/assets/images/full-body-shapewear-black.webp`;
 
 const window = {};
 new Function('window', fs.readFileSync('products.js', 'utf8'))(window);
@@ -33,16 +33,16 @@ const slugOf = (p) =>
 
 const fileUrl = (name) => {
   const s = String(name || '').trim();
-  if (/^data:/i.test(s)) return '';
+  if (!s || /^data:/i.test(s)) return '';
   if (/^https?:/i.test(s)) return s;
-  const clean = s.replace(/^\.?\//, '').replace(/^assets\//, '');
-  return `${SITE}/${clean.split('/').map(encodeURIComponent).join('/').replace(/%28/g, '(').replace(/%29/g, ')')}`;
+  const clean = s.replace(/^\.?\//, '');
+  return `${SITE}/${clean.split('/').map(encodeURIComponent).join('/')}`;
 };
 
 const srcOf = (p) => {
   const s = String(p.image || '').trim();
   if (/^data:/i.test(s)) return s;
-  return fileUrl(s) || '/Gemini_Generated_Image_10uisp10uisp10ui.jpg';
+  return fileUrl(s) || '/assets/images/full-body-shapewear-black.webp';
 };
 
 const money = (n) => {
@@ -65,6 +65,30 @@ const descOf = (p) => {
   const room = 158 - tail.length;
   if (d.length > room) d = d.slice(0, Math.max(0, room - 1)).trim() + '… ';
   return (d + tail).slice(0, 158);
+};
+
+/* روابط أقسام المنتجات /c/<slug>/ */
+const CAT_SLUGS = {
+  'اجهزة': 'devices',
+  'المجموعة E - مشدات رجالية': 'men-e',
+  'المجموعة G - مشدات نسائية طويلة': 'women-long-g',
+  'المجموعة M - مشدات سفلية': 'lower-m',
+  'المجموعة H - مشدات الذراعين والظهر': 'arms-back-h',
+  'المجموعة K - مشدات الأرداف وتعبئة الدهون': 'buttocks-k',
+  'المجموعة D - مشدات البطن النسائية': 'women-abdomen-d',
+  'المجموعة A - مشدات الصدر والجسم العلوي': 'chest-upper-body-a',
+  'المجموعة S - مشدات الوجه والرقبة': 'face-neck-s',
+  'المجموعة B - أحزمة البطن': 'abdominal-belt-b',
+  'المجموعة C - مشدات البطن والأفخاذ بحمالات': 'abdomen-thighs-straps-c',
+  'العناية بالبشرة': 'skin-care',
+};
+const catSlugOf = (category) => {
+  const c = String(category || '').trim();
+  if (CAT_SLUGS[c]) return CAT_SLUGS[c];
+  const m = c.match(/المجموعة\s+([A-Za-z])/);
+  if (m) return `group-${m[1].toLowerCase()}`;
+  const ascii = c.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '');
+  return ascii ? `cat-${ascii}` : 'other';
 };
 
 const waUrl = (p) =>
@@ -102,7 +126,7 @@ const jsonLd = (p, url, img, related) => {
       '@type': 'BreadcrumbList',
       itemListElement: [
         { '@type': 'ListItem', position: 1, name: 'Sili Store', item: `${SITE}/` },
-        { '@type': 'ListItem', position: 2, name: p.category || 'المنتجات', item: `${SITE}/#products` },
+        { '@type': 'ListItem', position: 2, name: p.category || 'المنتجات', item: `${SITE}/c/${catSlugOf(p.category || '')}/` },
         { '@type': 'ListItem', position: 3, name: p.name, item: url },
       ],
     },
@@ -213,6 +237,27 @@ ${jsonLd(p, url, img, related)}
     footer .wrap{display:flex;flex-wrap:wrap;gap:12px;justify-content:space-between;align-items:center}
     .foot-links{display:flex;flex-wrap:wrap;gap:14px}
     footer a{color:var(--primary);text-decoration:none;font-weight:700}
+    .reviews{margin-top:34px;background:#fff;border:1px solid var(--line);border-radius:18px;padding:18px}
+    .reviews h2{font-size:1.1rem;margin:0 0 10px}
+    .review-summary{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-bottom:10px;color:var(--muted);font-size:.92rem}
+    .review-stars-static{color:#d99a2b;letter-spacing:2px;font-size:1.05rem}
+    .review-item{border-top:1px solid var(--line);padding:10px 0}
+    .review-item strong{display:block;font-size:.92rem}
+    .review-item .review-stars-static{font-size:.9rem}
+    .review-item p{margin:4px 0 0;color:#4a3c36;font-size:.92rem}
+    .review-item time{font-size:.78rem;color:var(--muted)}
+    .review-form{margin-top:14px;border-top:1px solid var(--line);padding-top:14px}
+    .review-form h3{margin:0 0 8px;font-size:1rem}
+    .review-stars{display:flex;gap:4px;margin-bottom:8px}
+    .review-stars .star{background:none;border:0;font-size:1.6rem;line-height:1;cursor:pointer;color:#d8cfc8;padding:0}
+    .review-stars .star.on{color:#d99a2b}
+    .review-form textarea{width:100%;border:1.5px solid var(--line);border-radius:12px;padding:10px 12px;font:inherit;margin-bottom:10px;resize:vertical}
+    .cat-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:14px;margin:18px 0}
+    .cat-card{display:flex;flex-direction:column;gap:6px;background:#fff;border:1px solid var(--line);border-radius:16px;padding:12px;text-decoration:none;box-shadow:0 8px 24px rgba(139,94,75,.07);transition:transform .18s ease,box-shadow .18s ease}
+    .cat-card:hover{transform:translateY(-3px);box-shadow:0 12px 26px rgba(139,94,75,.14)}
+    .cat-card img{width:100%;height:200px;object-fit:cover;border-radius:12px;background:#fbf6f1}
+    .cat-card strong{font-size:.95rem;font-weight:700}
+    .cat-price{color:var(--primary);font-weight:700;font-size:.9rem}
   </style>
 </head>
 <body>
@@ -227,7 +272,7 @@ ${jsonLd(p, url, img, related)}
     </div>
   </header>
   <main class="wrap">
-    <nav class="crumbs"><a href="/">الرئيسية</a> › <a href="/#products">${esc(category)}</a> › <span>${esc(p.name)}</span></nav>
+    <nav class="crumbs"><a href="/">الرئيسية</a> › <a href="/c/${catSlugOf(category)}/">${esc(category)}</a> › <span>${esc(p.name)}</span></nav>
     <article class="card">
       <div class="media">
         <img src="${esc(srcOf(p))}" alt="${esc(p.name)}${p.code ? ' — ' + esc(p.code) : ''}" width="900" height="900" loading="eager" fetchpriority="high" decoding="async">
@@ -256,6 +301,25 @@ ${jsonLd(p, url, img, related)}
       <script async data-cfasync="false" src="https://bauval.org/21/ed42ceadc414710dc9ca5877d4279216"></script>
     </section>
     ${relatedHtml(p, related)}
+    <section class="reviews" id="reviews" data-product-id="${esc(String(p.id))}">
+      <h2>تقييمات العملاء</h2>
+      <div class="review-summary" id="reviewSummary"><span class="muted">جارٍ تحميل التقييمات…</span></div>
+      <div class="review-list" id="reviewList"></div>
+      <form class="review-form hidden" id="reviewForm" novalidate>
+        <h3>أضف تقييمك</h3>
+        <div class="review-stars" id="reviewStars" role="radiogroup" aria-label="تقييمك من 5">
+          <button type="button" class="star" data-star="1" aria-label="1 من 5">★</button>
+          <button type="button" class="star" data-star="2" aria-label="2 من 5">★</button>
+          <button type="button" class="star" data-star="3" aria-label="3 من 5">★</button>
+          <button type="button" class="star" data-star="4" aria-label="4 من 5">★</button>
+          <button type="button" class="star" data-star="5" aria-label="5 من 5">★</button>
+        </div>
+        <textarea id="reviewComment" maxlength="300" rows="3" placeholder="اكتب رأيك في المنتج (اختياري)"></textarea>
+        <button type="submit" class="btn btn-primary" id="reviewSubmit">إرسال التقييم</button>
+        <p class="muted" id="reviewMsg" role="status" aria-live="polite"></p>
+      </form>
+      <p class="muted"><a href="/#top" id="reviewLoginLink">سجّل الدخول من الصفحة الرئيسية</a> لإضافة تقييمك.</p>
+    </section>
   </main>
   <footer>
     <div class="wrap">
@@ -266,6 +330,133 @@ ${jsonLd(p, url, img, related)}
         <a href="/returns/">الاستبدال والإرجاع</a>
         <a href="/privacy/">الخصوصية</a>
         <a href="/track/">تتبع الطلب</a>
+        <a href="/">العودة إلى المتجر</a>
+      </nav>
+    </div>
+  </footer>
+  <script src="/config.js"></script>
+  <script src="/api.js"></script>
+  <script src="/reviews.js?v=20261228" defer></script>
+  <script src="/analytics.js?v=20261215"></script>
+</body>
+</html>
+`;
+};
+
+/* صفحة قسم /c/<slug>/ */
+const catPage = (category, slug, list) => {
+  const url = `${SITE}/c/${slug}/`;
+  const title = `${category} | Sili Store`;
+  const desc = `تصفّح ${category} من Sili Store: ${list.length} منتجاً بأسعار بالليرة السورية. اطلب عبر الموقع أو واتساب، دفع عند الاستلام أو شام كاش.`.slice(0, 158);
+  const ld = {
+    '@context': 'https://schema.org',
+    '@graph': [
+      {
+        '@type': 'CollectionPage',
+        name: title,
+        description: desc,
+        url,
+        inLanguage: 'ar',
+        mainEntity: {
+          '@type': 'ItemList',
+          itemListElement: list.map((p, i) => ({
+            '@type': 'ListItem',
+            position: i + 1,
+            url: `${SITE}/p/${slugOf(p)}/`,
+            name: p.name,
+          })),
+        },
+      },
+      {
+        '@type': 'BreadcrumbList',
+        itemListElement: [
+          { '@type': 'ListItem', position: 1, name: 'Sili Store', item: `${SITE}/` },
+          { '@type': 'ListItem', position: 2, name: category, item: url },
+        ],
+      },
+    ],
+  };
+  const cards = list
+    .map(
+      (p) => `<a class="cat-card" href="/p/${slugOf(p)}/">
+        <img src="${esc(srcOf(p))}" alt="${esc(p.name)}" loading="lazy" decoding="async" width="400" height="400">
+        <strong>${esc(p.name)}</strong>
+        ${p.code ? `<span class="muted" style="font-size:.8rem">${esc(p.code)}</span>` : ''}
+        <span class="cat-price">${esc(money(p.price))}</span>
+      </a>`,
+    )
+    .join('\n      ');
+  return `<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>${esc(title)}</title>
+  <meta name="description" content="${esc(desc)}">
+  <meta name="robots" content="index, follow, max-image-preview:large">
+  <meta name="theme-color" content="#f7efe8">
+  <link rel="canonical" href="${url}">
+  <link rel="icon" type="image/svg+xml" href="/assets/brand/sili-mark.svg">
+  <meta property="og:type" content="website">
+  <meta property="og:site_name" content="Sili Store">
+  <meta property="og:locale" content="ar_SY">
+  <meta property="og:url" content="${url}">
+  <meta property="og:title" content="${esc(title)}">
+  <meta property="og:description" content="${esc(desc)}">
+  <meta property="og:image" content="${FALLBACK_IMG}">
+  <meta name="twitter:card" content="summary_large_image">
+  <script type="application/ld+json">
+${JSON.stringify(ld, null, 2)}
+  </script>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="/assets/pages.css">
+  <style>
+    .cat-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:14px;margin:18px 0}
+    .cat-card{display:flex;flex-direction:column;gap:6px;background:#fff;border:1px solid var(--line);border-radius:16px;padding:12px;text-decoration:none;box-shadow:0 8px 24px rgba(139,94,75,.07);transition:transform .18s ease,box-shadow .18s ease}
+    .cat-card:hover{transform:translateY(-3px);box-shadow:0 12px 26px rgba(139,94,75,.14)}
+    .cat-card img{width:100%;height:200px;object-fit:cover;border-radius:12px;background:#fbf6f1}
+    .cat-card strong{font-size:.95rem;font-weight:700;color:var(--ink)}
+    .cat-card .muted{color:var(--muted)}
+    .cat-price{color:var(--primary);font-weight:700;font-size:.9rem}
+    .ad-slot{margin:26px 0 0;display:flex;flex-direction:column;align-items:center;gap:8px;min-height:120px}
+    .ad-slot .ad-holder{width:100%;max-width:728px;display:flex;justify-content:center;overflow:hidden}
+    .ad-note{font-size:.72rem;letter-spacing:.04em;color:#a99991}
+  </style>
+</head>
+<body>
+  <header>
+    <div class="wrap bar">
+      <a class="brand" href="/"><img src="/assets/brand/sili-mark.svg" alt="Sili Store" width="38" height="38"><span>Sili Store</span></a>
+      <nav class="bar-links">
+        <a href="/#products">كل المنتجات</a>
+        <a href="/track/">تتبع الطلب</a>
+        <a href="https://wa.me/${PHONE}" target="_blank" rel="noopener">واتساب</a>
+      </nav>
+    </div>
+  </header>
+  <main class="wrap">
+    <nav class="crumbs"><a href="/">الرئيسية</a> › <span>${esc(category)}</span></nav>
+    <h1 style="margin:12px 0 4px;font-size:1.4rem">${esc(category)}</h1>
+    <p class="lead">${esc(desc)}</p>
+    <div class="cat-grid">
+      ${cards}
+    </div>
+    <section class="ad-slot" data-ad-id="category-native" aria-label="مساحة إعلانية">
+      <div class="ad-holder" id="container-ed42ceadc414710dc9ca5877d4279216"></div>
+      <span class="ad-note">مساحة إعلانية</span>
+      <script async data-cfasync="false" src="https://bauval.org/21/ed42ceadc414710dc9ca5877d4279216"></script>
+    </section>
+  </main>
+  <footer>
+    <div class="wrap">
+      <span>Sili Store — مشدات وكورسيهات طبية وتجميلية</span>
+      <nav class="foot-links">
+        <a href="/about/">من نحن</a>
+        <a href="/shipping/">الشحن</a>
+        <a href="/returns/">الاستبدال والإرجاع</a>
+        <a href="/privacy/">الخصوصية</a>
         <a href="/">العودة إلى المتجر</a>
       </nav>
     </div>
@@ -300,6 +491,22 @@ products.forEach((p) => {
   written += 1;
 });
 
+/* صفحات الأقسام /c/<slug>/ */
+const catMap = new Map();
+products.forEach((p) => {
+  const c = p.category || 'مشدات وكورسيهات';
+  if (!catMap.has(c)) catMap.set(c, []);
+  catMap.get(c).push(p);
+});
+const catUrls = [];
+for (const [category, list] of catMap) {
+  const slug = catSlugOf(category);
+  fs.mkdirSync(path.join('c', slug), { recursive: true });
+  fs.writeFileSync(path.join('c', slug, 'index.html'), catPage(category, slug, list), 'utf8');
+  catUrls.push({ loc: `${SITE}/c/${slug}/`, pri: '0.6', freq: 'monthly' });
+}
+console.log('category pages:', catMap.size, [...catMap.keys()].map(catSlugOf).join(' '));
+
 /* تحديث الخريطة */
 const today = new Date().toISOString().slice(0, 10);
 const urls = [
@@ -308,6 +515,7 @@ const urls = [
   { loc: `${SITE}/shipping/`, pri: '0.4', freq: 'monthly' },
   { loc: `${SITE}/returns/`, pri: '0.4', freq: 'monthly' },
   { loc: `${SITE}/privacy/`, pri: '0.3', freq: 'yearly' },
+  ...catUrls,
   ...products.map((p) => ({ loc: `${SITE}/p/${slugOf(p)}/`, pri: '0.8', freq: 'monthly' })),
 ];
 const sitemap = `<?xml version="1.0" encoding="UTF-8"?>

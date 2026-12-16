@@ -175,7 +175,7 @@ function setFeedback(message, type = "") {
 }
 
 function sectionOf(product) {
-  return product.section || "مشدات";
+  return product.section || product.category || "مشدات";
 }
 
 function getCategories() {
@@ -229,28 +229,17 @@ function productPageSlug(product) {
     .replace(/^-+|-+$/g, "");
 }
 
-function renderProducts() {
-  const visible = activeCategory === "all" ? PRODUCTS : PRODUCTS.filter((p) => sectionOf(p) === activeCategory);
-  if (!visible.length) {
-    productsGrid.innerHTML = '<p class="grid-empty">لا توجد منتجات في هذا القسم حالياً.</p>';
-    return;
-  }
-  productsGrid.innerHTML = visible.map((product) => {
-    const code = product.code ? `<span class="product-code">${escapeHtml(product.code)}</span>` : "";
-    const badge = product.badge ? `<span class="product-badge">${escapeHtml(product.badge)}</span>` : "";
-    const tags = (Array.isArray(product.tags) ? product.tags : String(product.tags || "").split(/[،,]/))
-      .map((t) => String(t).trim())
-      .filter(Boolean)
-      .map((t) => `<span class="product-tag">${escapeHtml(t)}</span>`)
-      .join("");
-    const gift = isGiftEligible(product)
-      ? `<div class="product-gift"><span aria-hidden="true">🎁</span> معه ${escapeHtml(STORE.freeGift.name)} مجاناً</div>`
-      : "";
-    const inquiryMessage = `مرحباً، أرغب بالاستفسار عن ${product.code ? product.code + " - " : ""}${product.name} (${priceText(product.price)})${isGiftEligible(product) ? " + هدية " + STORE.freeGift.name + " مجاناً" : ""}`;
-    return `
+/* بطاقة منتج مدمجة: صورة، اسم، سعر، زر طلب، ورابط التفاصيل. */
+function productCardHtml(product) {
+  const code = product.code ? `<span class="product-code">${escapeHtml(product.code)}</span>` : "";
+  const badge = product.badge ? `<span class="product-badge">${escapeHtml(product.badge)}</span>` : "";
+  const gift = isGiftEligible(product)
+    ? `<div class="product-gift"><span aria-hidden="true">🎁</span> ${escapeHtml(STORE.freeGift.name)} مجاناً</div>`
+    : "";
+  return `
     <article class="product-card" data-product-id="${escapeAttr(product.id)}">
-      <div class="product-media" role="button" tabindex="0" title="اضغطي لإضافة المنتج إلى السلة">
-        <img src="${escapeAttr(product.image)}" alt="${escapeAttr(product.name)}" loading="lazy">
+      <div class="product-media" role="button" tabindex="0" aria-label="اطلبي ${escapeAttr(product.name)}">
+        <img src="${escapeAttr(product.image)}" alt="${escapeAttr(product.name)}" loading="lazy" decoding="async" width="400" height="400">
         ${badge}
       </div>
       <div class="product-body">
@@ -258,22 +247,20 @@ function renderProducts() {
           ${code}
           <h3>${escapeHtml(product.name)}</h3>
         </div>
-        <p>${escapeHtml(product.description)}</p>
-        ${tags ? `<div class="product-tags">${tags}</div>` : ""}
         ${gift}
         <div class="product-meta">
           <div class="price">${formatPrice(product.price)}</div>
         </div>
         <div class="product-actions">
-          <button class="btn btn-primary btn-sm choose-product" data-product-id="${escapeAttr(product.id)}">اطلبي الآن</button>
-          <a class="btn btn-ghost btn-sm" href="${getWhatsAppUrl(inquiryMessage)}" target="_blank" rel="noopener">استفسار</a>
-          <a class="btn btn-ghost btn-sm" href="/p/${productPageSlug(product)}/">التفاصيل</a>
+          <button class="btn btn-primary btn-sm choose-product" data-product-id="${escapeAttr(product.id)}" type="button">اطلبي الآن</button>
+          <a class="product-details-link" href="/p/${productPageSlug(product)}/">التفاصيل</a>
         </div>
       </div>
     </article>
   `;
-  }).join("");
+}
 
+function bindProductCards() {
   document.querySelectorAll(".choose-product").forEach((button) => {
     button.addEventListener("click", () => chooseProduct(button.dataset.productId));
   });
@@ -290,6 +277,55 @@ function renderProducts() {
       }
     });
   });
+}
+
+function renderProducts() {
+  if (!productsGrid) return;
+
+  /* «الكل»: صف أفقي لكل قسم (تقليب بالجانب) — أقصر بكثير من قائمة طويلة. */
+  if (activeCategory === "all") {
+    const groups = getCategories()
+      .slice(1)
+      .map((cat) => ({ cat, items: PRODUCTS.filter((p) => sectionOf(p) === cat) }))
+      .filter((g) => g.items.length);
+    if (!groups.length) {
+      productsGrid.className = "products-grid";
+      productsGrid.innerHTML = '<p class="grid-empty">لا توجد منتجات متوفرة حالياً.</p>';
+      return;
+    }
+    productsGrid.className = "product-shelves";
+    productsGrid.innerHTML = groups
+      .map(
+        (g) => `
+      <section class="product-shelf" aria-label="${escapeAttr(g.cat)}">
+        <div class="shelf-head">
+          <h3>${escapeHtml(g.cat)}</h3>
+          <button type="button" class="shelf-all" data-category="${escapeAttr(g.cat)}">عرض الكل</button>
+        </div>
+        <div class="shelf-row">${g.items.map(productCardHtml).join("")}</div>
+      </section>`
+      )
+      .join("");
+    productsGrid.querySelectorAll(".shelf-all").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        activeCategory = btn.dataset.category || "all";
+        renderCategoryFilters();
+        renderProducts();
+        categoryFilters?.scrollIntoView({ behavior: "smooth", block: "start" });
+      });
+    });
+  } else {
+    /* قسم واحد مختار: شبكة مدمجة (عمودان على الهاتف). */
+    const visible = PRODUCTS.filter((p) => sectionOf(p) === activeCategory);
+    productsGrid.className = "products-grid";
+    if (!visible.length) {
+      productsGrid.innerHTML = '<p class="grid-empty">لا توجد منتجات في هذا القسم حالياً.</p>';
+      return;
+    }
+    productsGrid.innerHTML = visible.map(productCardHtml).join("");
+  }
+
+  bindProductCards();
 }
 
 /* المنتج الذي اختاره الزائر قبل إنشاء الحساب — يُستكمل بعد التسجيل. */

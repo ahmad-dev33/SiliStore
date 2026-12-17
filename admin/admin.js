@@ -30,6 +30,7 @@ const toast = document.getElementById("toast");
 const publishBanner = document.getElementById("publishBanner");
 
 let products = [];
+const adminFilters = { query: "", status: "all", section: "all", category: "all" };
 let toastTimer = null;
 let pendingImage = null; // { dataUrl, base64 }
 
@@ -435,17 +436,94 @@ function updateStats() {
   document.getElementById("statHidden").textContent = String(total - available);
 }
 
+function normalizeSearchText(value) {
+  return String(value ?? "")
+    .toLowerCase()
+    .replace(/[\u064B-\u0652\u0640]/g, "")
+    .replace(/[أإآٱ]/g, "ا")
+    .replace(/ى/g, "ي")
+    .replace(/ة/g, "ه")
+    .replace(/\s+/g, " ")
+    .trim();
+}
+
+function uniqueSorted(values) {
+  return [...new Set(values.map((v) => String(v || "").trim()).filter(Boolean))].sort((a, b) => a.localeCompare(b, "ar"));
+}
+
+function renderAdminFilterOptions() {
+  const sectionSelect = document.getElementById("adminSectionFilter");
+  const categorySelect = document.getElementById("adminCategoryFilter");
+  if (sectionSelect) {
+    const sections = uniqueSorted(products.map((p) => p.section || p.category || ""));
+    sectionSelect.innerHTML = '<option value="all">كل الأقسام</option>' + sections.map((s) => `<option value="${escapeHtml(s)}">${escapeHtml(s)}</option>`).join("");
+    sectionSelect.value = sections.includes(adminFilters.section) ? adminFilters.section : "all";
+    adminFilters.section = sectionSelect.value;
+  }
+  if (categorySelect) {
+    const categories = uniqueSorted(products.map((p) => p.category || ""));
+    categorySelect.innerHTML = '<option value="all">كل الفئات</option>' + categories.map((c) => `<option value="${escapeHtml(c)}">${escapeHtml(c)}</option>`).join("");
+    categorySelect.value = categories.includes(adminFilters.category) ? adminFilters.category : "all";
+    adminFilters.category = categorySelect.value;
+  }
+}
+
+function adminProductMatches(product) {
+  if (adminFilters.status === "available" && product.available === false) return false;
+  if (adminFilters.status === "hidden" && product.available !== false) return false;
+  if (adminFilters.section !== "all" && (product.section || product.category || "") !== adminFilters.section) return false;
+  if (adminFilters.category !== "all" && (product.category || "") !== adminFilters.category) return false;
+  const query = normalizeSearchText(adminFilters.query);
+  if (!query) return true;
+  const haystack = normalizeSearchText([
+    product.name,
+    product.code,
+    product.description,
+    product.category,
+    product.section,
+    Array.isArray(product.tags) ? product.tags.join(" ") : product.tags || "",
+    product.badge,
+    product.price,
+  ].join(" "));
+  return query.split(" ").every((word) => haystack.includes(word));
+}
+
 function renderProducts() {
   updateStats();
   renderSectionOptions();
+  renderAdminFilterOptions();
+  const filterCount = document.getElementById("adminFilterCount");
+  const clearFilters = document.getElementById("adminClearFilters");
   if (!products.length) {
     productsTableBody.innerHTML = "";
+    emptyState.textContent = "لا توجد منتجات حالياً. أضف منتجاً من النموذج أعلاه.";
+    emptyState.classList.remove("hidden");
+    if (filterCount) filterCount.textContent = "";
+    clearFilters?.classList.add("hidden");
+    return;
+  }
+
+  const filtered = products
+    .map((product, index) => ({ product, index }))
+    .filter(({ product }) => adminProductMatches(product));
+  const hasFilters =
+    Boolean(normalizeSearchText(adminFilters.query)) ||
+    adminFilters.status !== "all" ||
+    adminFilters.section !== "all" ||
+    adminFilters.category !== "all";
+  clearFilters?.classList.toggle("hidden", !hasFilters);
+  if (filterCount) {
+    filterCount.textContent = hasFilters ? `عرض ${filtered.length} من ${products.length} منتج` : `إجمالي المنتجات: ${products.length}`;
+  }
+  if (!filtered.length) {
+    productsTableBody.innerHTML = "";
+    emptyState.textContent = "لا توجد منتجات مطابقة للبحث أو الفلاتر. جرّب كلمات أخرى أو امسح الفلاتر.";
     emptyState.classList.remove("hidden");
     return;
   }
 
   emptyState.classList.add("hidden");
-  productsTableBody.innerHTML = products.map((product, index) => {
+  productsTableBody.innerHTML = filtered.map(({ product, index }) => {
     const available = product.available !== false;
     const imgSrc = normalizeImagePath(product.image);
     const safeName = escapeHtml(product.name);
@@ -585,6 +663,40 @@ async function copyProducts() {
 }
 
 /* ---------------- الأحداث ---------------- */
+
+function bindAdminFilters() {
+  const search = document.getElementById("adminSearch");
+  const status = document.getElementById("adminStatusFilter");
+  const section = document.getElementById("adminSectionFilter");
+  const category = document.getElementById("adminCategoryFilter");
+  search?.addEventListener("input", () => {
+    adminFilters.query = search.value;
+    renderProducts();
+  });
+  status?.addEventListener("change", () => {
+    adminFilters.status = status.value;
+    renderProducts();
+  });
+  section?.addEventListener("change", () => {
+    adminFilters.section = section.value;
+    renderProducts();
+  });
+  category?.addEventListener("change", () => {
+    adminFilters.category = category.value;
+    renderProducts();
+  });
+  document.getElementById("adminClearFilters")?.addEventListener("click", () => {
+    adminFilters.query = "";
+    adminFilters.status = "all";
+    adminFilters.section = "all";
+    adminFilters.category = "all";
+    if (search) search.value = "";
+    if (status) status.value = "all";
+    if (section) section.value = "all";
+    if (category) category.value = "all";
+    renderProducts();
+  });
+}
 
 function bindTableActions() {
   productsTableBody.addEventListener("click", (event) => {
@@ -1032,6 +1144,7 @@ function init() {
   bindAuth();
   bindForm();
   bindTableActions();
+  bindAdminFilters();
   bindImagePicker();
   bindGhSettings();
   bindOrders();

@@ -151,22 +151,27 @@ function buildOrderMessage(data) {
     lines.push(`خصم المحفظة: ${data.discount} ${STORE.currency}`);
     lines.push(`المطلوب بعد الخصم: ${data.total} ${STORE.currency}`);
   }
-  if (data.hasGift) lines.push(STORE.freeGift.message);
+  if (data.offer) lines.push(`🎁 العرض: ${data.offer}`);
+  else if (data.hasGift) lines.push(STORE.freeGift.message);
   return lines.join("\n");
 }
 
 /**
- * هل ينطبق عرض الديرما رول المجاني على هذا المنتج؟
- * العرض ساري على المشدات، ولا يشمل الأجهزة (مثل جهاز الهايفو).
+ * عرض المنتج: يُحدَّد من حقل offer في لوحة التحكم.
+ * إن لم يوجد الحقل (منتجات قديمة) يبقى عرض الديرما رول على المشدات فقط بلا أجهزة.
+ * النص الفارغ يعني لا يوجد عرض على المنتج.
  */
-function isGiftEligible(product) {
-  if (!product || product.available === false || product.freeGift === false) return false;
+function productOffer(product) {
+  if (!product || product.available === false) return "";
+  if (typeof product.offer === "string") return product.offer.trim();
+  if (product.freeGift === false) return "";
   const label = `${product.section || ""} ${product.category || ""}`;
-  return !/اجهزة|أجهزة|جهاز/.test(label);
+  if (/اجهزة|أجهزة|جهاز/.test(label)) return "";
+  return `${STORE.freeGift.name} مجاناً`;
 }
 
 function hasGiftFor(productId) {
-  return isGiftEligible(PRODUCTS.find((p) => p.id === productId));
+  return Boolean(productOffer(PRODUCTS.find((p) => p.id === productId)));
 }
 
 function getSelectedProduct() {
@@ -237,8 +242,9 @@ function productPageSlug(product) {
 function productCardHtml(product) {
   const code = product.code ? `<span class="product-code">${escapeHtml(product.code)}</span>` : "";
   const badge = product.badge ? `<span class="product-badge">${escapeHtml(product.badge)}</span>` : "";
-  const gift = isGiftEligible(product)
-    ? `<div class="product-gift"><span aria-hidden="true">🎁</span> ${escapeHtml(STORE.freeGift.name)} مجاناً</div>`
+  const offer = productOffer(product);
+  const gift = offer
+    ? `<div class="product-gift"><span aria-hidden="true">🎁</span> ${escapeHtml(offer)}</div>`
     : "";
   return `
     <article class="product-card" data-product-id="${escapeAttr(product.id)}">
@@ -498,6 +504,7 @@ function readForm() {
     notes: String(formData.get("notes") || "").trim(),
     payment: String(formData.get("payment") || "cod"),
     hasGift: hasGiftFor(String(formData.get("product") || "").trim()),
+    offer: productOffer(product),
     useWallet: document.getElementById("useWallet") ? document.getElementById("useWallet").checked : true,
   };
 }
@@ -741,19 +748,21 @@ function setupForm() {
 
   const updateGiftNote = () => {
     if (!formOffer) return;
-    const eligible = productSelect.value ? hasGiftFor(productSelect.value) : true;
+    const selected = productSelect.value ? PRODUCTS.find((p) => p.id === productSelect.value) : null;
+    const offer = selected ? productOffer(selected) : "";
+    const eligible = selected ? Boolean(offer) : true;
     const title = formOffer.querySelector("strong");
     const note = formOffer.querySelector("span");
     formOffer.classList.toggle("is-inactive", !eligible);
     if (title) {
       title.textContent = eligible
-        ? `🎁 هدية مع طلبك: ${STORE.freeGift.name} مجاناً`
+        ? (selected ? `🎁 عرض مع طلبك: ${offer}` : `🎁 هدية مع طلبك: ${STORE.freeGift.name} مجاناً`)
         : "العرض لا يشمل هذا المنتج";
     }
     if (note) {
       note.textContent = eligible
-        ? "تُضاف تلقائياً مع أي مشد — بدون أي رسوم إضافية."
-        : "الديرما رول المجانية تُضاف مع المشدات فقط.";
+        ? (selected ? "يُضاف تلقائياً مع هذا المنتج — بدون أي رسوم إضافية." : "تُضاف تلقائياً مع أي مشد — بدون أي رسوم إضافية.")
+        : "هذا المنتج بلا عرض حالياً.";
     }
   };
   productSelect?.addEventListener("change", () => {

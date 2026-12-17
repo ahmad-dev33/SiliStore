@@ -952,7 +952,7 @@ async function changeOrderStatus(id, status) {
   const question =
     status === "delivered"
       ? "تأكيد استلام الطلب؟ سيظهر في حساب المشتري ويُحسب في الإيرادات."
-      : "إلغاء الطلب؟ لن يُحسب في الإيرادات.";
+      : "إلغاء الطلب؟ لن يُحسب في الإيرادات، وسيعود مبلغ الخصم (إن وُجد) إلى محفظة المشتري.";
   if (!window.confirm(question)) return;
   try {
     await adminApi(`/api/admin/orders/${id}/status`, { method: "POST", body: JSON.stringify({ status }) });

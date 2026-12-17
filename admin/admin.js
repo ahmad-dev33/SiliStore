@@ -260,7 +260,10 @@ function buildProductsFileContent() {
   return `/**\n * ملف المنتجات — هذا هو المصدر الأساسي لمنتجات المتجر.\n * تم تصديره من لوحة التحكم /admin\n * تاريخ التصدير: ${new Date().toLocaleString("ar-SA")}\n */\nwindow.STORE_SECTIONS = ${JSON.stringify(getSections(), null, 2)};\n\nwindow.STORE_PRODUCTS = ${JSON.stringify(products, null, 2)};\n`;
 }
 
+let isPublishing = false;
+
 async function publishProducts() {
+  if (isPublishing) return false;
   const settings = loadGhSettings();
   if (!isGhReady(settings)) {
     const message = "أكمل إعدادات النشر: الصق التوكن في قسم «النشر التلقائي إلى GitHub» ثم اضغط حفظ الإعدادات.";
@@ -270,9 +273,15 @@ async function publishProducts() {
     return false;
   }
 
-  const button = document.getElementById("publishBtn");
-  if (button) button.disabled = true;
-  setFeedback(ghFeedback, "جارٍ النشر إلى GitHub...");
+  isPublishing = true;
+  const publishBtn = document.getElementById("publishBtn");
+  const publishBtnForm = document.getElementById("publishBtnForm");
+  const saveBtn = document.getElementById("saveProductBtn");
+  if (publishBtn) { publishBtn.disabled = true; publishBtn.textContent = "جارٍ النشر... انتظر"; }
+  if (publishBtnForm) { publishBtnForm.disabled = true; publishBtnForm.textContent = "جارٍ النشر... انتظر"; }
+  if (saveBtn) saveBtn.disabled = true;
+  setFeedback(ghFeedback, "جارٍ النشر... انتظر (قد يستغرق بضع ثوانٍ).");
+  setFeedback(formFeedback, "جارٍ النشر... انتظر (قد يستغرق بضع ثوانٍ).");
 
   try {
     await ghPutFile(settings, "products.js", toBase64Utf8(buildProductsFileContent()), "تحديث المنتجات من لوحة التحكم");
@@ -285,7 +294,13 @@ async function publishProducts() {
     setFeedback(ghFeedback, error.message || "تعذر النشر.", "error");
     return false;
   } finally {
-    if (button) button.disabled = false;
+    isPublishing = false;
+    const publishBtn = document.getElementById("publishBtn");
+    const publishBtnForm = document.getElementById("publishBtnForm");
+    const saveBtn = document.getElementById("saveProductBtn");
+    if (publishBtn) { publishBtn.disabled = false; publishBtn.textContent = "نشر على GitHub"; }
+    if (publishBtnForm) { publishBtnForm.disabled = false; publishBtnForm.textContent = "نشر على GitHub"; }
+    if (saveBtn) saveBtn.disabled = false;
   }
 }
 

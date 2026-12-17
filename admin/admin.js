@@ -605,7 +605,17 @@ function bindTableActions() {
       product.available = product.available === false;
       saveDraft();
       renderProducts();
-      setFeedback(formFeedback, `تم ${product.available ? "إظهار" : "إخفاء"} المنتج.`, "success");
+      const doneMessage = `تم ${product.available ? "إظهار" : "إخفاء"} المنتج.`;
+      const settings = loadGhSettings();
+      if (settings.autoPublish && isGhReady(settings)) {
+        publishProducts().then((published) => {
+          if (!published) {
+            setFeedback(formFeedback, `${doneMessage} التغيير محفوظ في المسودة، لكن النشر فشل.`, "error");
+          }
+        });
+      } else {
+        setFeedback(formFeedback, `${doneMessage} اضغط «نشر على GitHub» ليظهر التغيير في المتجر.`, "success");
+      }
       return;
     }
 

@@ -413,8 +413,10 @@ code {
 .product-details-link:hover { text-decoration: underline; }
 
 /* صفوف أفقية لكل قسم في الصفحة الرئيسية (تصفح بالجانب) */
-.product-shelves { display: grid; gap: 1.4rem; }
+.product-shelves { display: grid; grid-template-columns: minmax(0, 1fr); gap: 1.4rem; }
 .product-shelf {
+  min-width: 0;
+  max-width: 100%;
   background: rgba(255, 253, 250, 0.72);
   border: 1px solid rgba(90, 63, 53, 0.08);
   border-radius: 24px;
@@ -443,6 +445,8 @@ code {
 .shelf-all:hover { background: rgba(139, 94, 75, 0.16); }
 .shelf-row {
   display: flex;
+  min-width: 0;
+  max-width: 100%;
   gap: 0.85rem;
   overflow-x: auto;
   scroll-snap-type: x proximity;

@@ -428,6 +428,20 @@ async function uploadPendingImage(settings, product, fileName) {
 
 /* ---------------- العرض ---------------- */
 
+/**
+ * عرض المنتج: حقل offer هو المصدر. المنتجات القديمة بلا الحقل
+ * يظهر لها عرض الديرما رول إن لم تكن من الأجهزة، مثل المتجر.
+ */
+function legacyOffer(product) {
+  if (product.freeGift === false) return "";
+  const label = `${product.section || ""} ${product.category || ""}`;
+  return /اجهزة|أجهزة|جهاز/.test(label) ? "" : "ديرما رول مجاناً";
+}
+
+function effectiveOffer(product) {
+  return typeof product.offer === "string" ? product.offer.trim() : legacyOffer(product);
+}
+
 function updateStats() {
   const total = products.length;
   const available = products.filter((p) => p.available !== false).length;
@@ -484,6 +498,8 @@ function adminProductMatches(product) {
     Array.isArray(product.tags) ? product.tags.join(" ") : product.tags || "",
     product.badge,
     product.price,
+    product.offer,
+    effectiveOffer(product),
   ].join(" "));
   return query.split(" ").every((word) => haystack.includes(word));
 }
@@ -538,6 +554,8 @@ function renderProducts() {
       ? sizeList.map((s) => `<span class="tag-chip">${escapeHtml(s)}</span>`).join("")
       : `<span class="tag-chip">بلا مقاسات</span>`}</div>`;
     const sectionLabel = product.section ? `<span class="section-pill">${escapeHtml(product.section)}</span>` : "";
+    const offer = effectiveOffer(product);
+    const offerLabel = offer ? `<div class="offer-pill">🎁 ${escapeHtml(offer)}</div>` : "";
     const price = Number(product.price) || 0;
     const priceLabel = price > 0 ? String(price) : "تواصل للسعر";
     return `
@@ -548,6 +566,7 @@ function renderProducts() {
             <div>
               <strong>${safeCode ? `<span style="color:#8b5e4b">${safeCode}</span> - ` : ""}${safeName}</strong>
               <span>${safeDesc}</span>
+              ${offerLabel}
               ${tagsHtml}
               ${sizesHtml}
             </div>
@@ -572,6 +591,7 @@ function renderProducts() {
 function resetForm() {
   productForm.reset();
   document.getElementById("productId").value = "";
+  document.getElementById("offer").value = "";
   document.getElementById("available").checked = true;
   imageInput.value = "";
   formTitle.textContent = "إضافة منتج جديد";
@@ -595,6 +615,7 @@ function fillForm(product) {
   document.getElementById("tags").value = Array.isArray(product.tags) ? product.tags.join("، ") : product.tags || "";
   imageInput.value = product.image || "";
   document.getElementById("description").value = product.description || "";
+  document.getElementById("offer").value = effectiveOffer(product);
   document.getElementById("available").checked = product.available !== false;
   clearPendingImage();
   showImagePreview(product.image);
@@ -620,6 +641,7 @@ function readProductForm() {
     sizes: document.getElementById("sizes").value.split(/[،,]/).map((s) => s.trim()).filter(Boolean),
     image: imageInput.value.trim(),
     description: document.getElementById("description").value.trim(),
+    offer: document.getElementById("offer").value.trim(),
     available: document.getElementById("available").checked,
   };
 }

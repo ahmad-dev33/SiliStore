@@ -369,6 +369,16 @@ code {
   font-size: 0.72rem;
   font-weight: 700;
 }
+.offer-pill {
+  display: inline-block;
+  margin-top: 0.3rem;
+  padding: 0.1rem 0.55rem;
+  border-radius: 999px;
+  background: #f6e7d8;
+  color: #8b4a2b;
+  font-size: 0.72rem;
+  font-weight: 700;
+}
 
 /* ---------------- الطلبات ---------------- */
 .order-stats { margin: 1rem 0; }

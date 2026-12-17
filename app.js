@@ -32,6 +32,10 @@ const siteSubmitBtn = document.getElementById("siteSubmit");
 const menuToggle = document.getElementById("menuToggle");
 const navLinks = document.getElementById("navLinks");
 const categoryFilters = document.getElementById("categoryFilters");
+const productSearch = document.getElementById("productSearch");
+const productSearchClear = document.getElementById("productSearchClear");
+const productSearchStatus = document.getElementById("productSearchStatus");
+let searchQuery = "";
 const checkoutView = document.getElementById("checkoutView");
 const checkoutBack = document.getElementById("checkoutBack");
 let activeCategory = "all";
@@ -279,8 +283,74 @@ function bindProductCards() {
   });
 }
 
+function normalizeSearchText(value) {
+  return String(value ?? "")
+    .toLowerCase()
+    .replace(/[\u064B-\u0652\u0640]/g, "")
+    .replace(/[أإآٱ]/g, "ا")
+    .replace(/ى/g, "ي")
+    .replace(/ة/g, "ه")
+    .replace(/\s+/g, " ")
+    .trim();
+}
+
+function productMatchesSearch(product, query) {
+  if (!query) return true;
+  const haystack = normalizeSearchText([
+    product.name,
+    product.code,
+    product.description,
+    product.category,
+    product.section,
+    Array.isArray(product.tags) ? product.tags.join(" ") : product.tags || "",
+    product.badge,
+    product.price,
+  ].join(" "));
+  return query.split(" ").every((word) => haystack.includes(word));
+}
+
+function setupProductSearch() {
+  if (!productSearch) return;
+  const syncClear = () => productSearchClear?.classList.toggle("hidden", !productSearch.value);
+  productSearch.addEventListener("input", () => {
+    searchQuery = productSearch.value;
+    syncClear();
+    renderProducts();
+  });
+  productSearchClear?.addEventListener("click", () => {
+    productSearch.value = "";
+    searchQuery = "";
+    syncClear();
+    renderProducts();
+    productSearch.focus();
+  });
+  syncClear();
+}
+
 function renderProducts() {
   if (!productsGrid) return;
+  const query = normalizeSearchText(searchQuery);
+
+  /* عند البحث: شبكة نتائج مسطحة بدل صفوف الأقسام. */
+  if (query) {
+    const matched = PRODUCTS.filter((p) => productMatchesSearch(p, query));
+    const visible = activeCategory === "all" ? matched : matched.filter((p) => sectionOf(p) === activeCategory);
+    productsGrid.className = "products-grid";
+    if (productSearchStatus) {
+      productSearchStatus.textContent = visible.length ? `نتائج البحث: ${visible.length} منتج` : "لا توجد نتائج مطابقة لبحثك.";
+      productSearchStatus.classList.remove("hidden");
+    }
+    productsGrid.innerHTML = visible.length
+      ? visible.map(productCardHtml).join("")
+      : '<p class="grid-empty">لا توجد نتائج مطابقة. جرّبي كلمة أخرى أو امسحي البحث.</p>';
+    bindProductCards();
+    return;
+  }
+
+  if (productSearchStatus) {
+    productSearchStatus.textContent = "";
+    productSearchStatus.classList.add("hidden");
+  }
 
   /* «الكل»: صف أفقي لكل قسم (تقليب بالجانب) — أقصر بكثير من قائمة طويلة. */
   if (activeCategory === "all") {
@@ -934,6 +1004,7 @@ function hidePreloader() {
 function init() {
   hidePreloader();
   document.getElementById("year").textContent = String(new Date().getFullYear());
+  setupProductSearch();
   renderCategoryFilters();
   renderProducts();
   renderProductSelect();

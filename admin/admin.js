@@ -894,9 +894,17 @@ function renderOrderRows(orders) {
         order.status === "pending"
           ? `<div class="row-actions">
                <button class="btn btn-primary btn-sm" type="button" data-order-action="delivered" data-order-id="${order.id}">تم الاستلام</button>
-               <button class="btn btn-danger btn-sm" type="button" data-order-action="cancelled" data-order-id="${order.id}">إلغاء</button>
+               <button class="btn btn-danger btn-sm" type="button" data-order-action="cancelled" data-order-id="${order.id}" data-order-number="${escapeHtml(order.number)}">إلغاء</button>
              </div>`
           : `<span class="hint">${order.status === "delivered" ? "مؤكد ومحسوب" : "ملغى"}</span>`;
+      const cancelNote =
+        order.status === "cancelled" && order.cancelReason
+          ? `<span class="hint">${order.cancelReason === "customer" ? "من عند الزبون" : "ليس من عند الزبون"}${
+              order.cancelFee
+                ? ` — رسوم: ${orderMoney(order.cancelFee)}${order.cancelDebt ? ` (دين: ${orderMoney(order.cancelDebt)})` : ""}`
+                : ""
+            }</span>`
+          : "";
       return `
         <tr>
           <td><strong>${escapeHtml(order.number)}</strong></td>
@@ -904,15 +912,40 @@ function renderOrderRows(orders) {
             <strong>${escapeHtml(order.customerName)}</strong>
             <span class="order-phone" dir="ltr">${escapeHtml(order.phone)}</span>
             ${order.address ? `<span class="order-address">${escapeHtml(order.address)}</span>` : ""}
+            ${order.customerDebt > 0 ? `<span class="order-phone debt-hint">عليه دين: ${orderMoney(order.customerDebt)}</span>` : ""}
           </td>
           <td class="order-items-cell">${items}</td>
           <td><strong>${orderMoney(order.total)}</strong></td>
           <td class="order-date">${new Date(order.createdAt).toLocaleDateString("ar-EG")}</td>
-          <td><span class="status order-status ${order.status}">${ORDER_STATUS_LABELS[order.status] || order.status}</span></td>
+          <td><div class="order-status-cell"><span class="status order-status ${order.status}">${ORDER_STATUS_LABELS[order.status] || order.status}</span>${cancelNote}</div></td>
           <td>${actions}</td>
         </tr>
       `;
     })
+    .join("");
+}
+
+function renderDebts(debts) {
+  const body = document.getElementById("debtsTableBody");
+  const empty = document.getElementById("debtsEmpty");
+  if (!body || !empty) return;
+  if (!Array.isArray(debts) || !debts.length) {
+    body.innerHTML = "";
+    empty.classList.remove("hidden");
+    return;
+  }
+  empty.classList.add("hidden");
+  body.innerHTML = debts
+    .map(
+      (item) => `
+        <tr>
+          <td><strong>${escapeHtml(item.name)}</strong></td>
+          <td dir="ltr">${escapeHtml(item.phone)}</td>
+          <td>${orderMoney(item.wallet)}</td>
+          <td><strong>${orderMoney(item.debt)}</strong></td>
+        </tr>
+      `,
+    )
     .join("");
 }
 
@@ -937,9 +970,14 @@ async function loadOrders() {
     return;
   }
   try {
-    const [ordersData, statsData] = await Promise.all([adminApi("/api/admin/orders"), adminApi("/api/admin/stats")]);
+    const [ordersData, statsData, debtsData] = await Promise.all([
+      adminApi("/api/admin/orders"),
+      adminApi("/api/admin/stats"),
+      adminApi("/api/admin/debts"),
+    ]);
     renderOrderRows(ordersData.orders);
     renderOrderStats(statsData);
+    renderDebts(debtsData.debts);
     setFeedback(feedback, "");
   } catch (error) {
     renderOrderRows([]);
@@ -947,16 +985,72 @@ async function loadOrders() {
   }
 }
 
+const CANCEL_FEE_KEY = "corset_cancel_fee_v1";
+let pendingCancelId = null;
+
+function toggleCancelFee() {
+  const reason = document.getElementById("cancelReason")?.value;
+  document.getElementById("cancelFeeField")?.classList.toggle("hidden", reason !== "customer");
+}
+
+function openCancelDialog(id, number) {
+  const dialog = document.getElementById("cancelDialog");
+  if (!dialog) return;
+  pendingCancelId = id;
+  const label = document.getElementById("cancelOrderNumber");
+  if (label) label.textContent = number || `#${1000 + id}`;
+  const reason = document.getElementById("cancelReason");
+  if (reason) reason.value = "store";
+  const fee = document.getElementById("cancelFee");
+  if (fee) fee.value = localStorage.getItem(CANCEL_FEE_KEY) || "0";
+  toggleCancelFee();
+  if (typeof dialog.showModal === "function") dialog.showModal();
+  else dialog.setAttribute("open", "");
+}
+
+function closeCancelDialog() {
+  const dialog = document.getElementById("cancelDialog");
+  pendingCancelId = null;
+  if (!dialog) return;
+  if (typeof dialog.close === "function") dialog.close();
+  else dialog.removeAttribute("open");
+}
+
+async function confirmCancel(event) {
+  event.preventDefault();
+  if (!pendingCancelId) return;
+  const reason = document.getElementById("cancelReason")?.value || "store";
+  const feeInput = document.getElementById("cancelFee");
+  const fee = reason === "customer" ? Math.max(0, Math.round(Number(feeInput?.value) || 0)) : 0;
+  const button = document.getElementById("cancelConfirmBtn");
+  if (button) button.disabled = true;
+  try {
+    await adminApi(`/api/admin/orders/${pendingCancelId}/status`, {
+      method: "POST",
+      body: JSON.stringify({ status: "cancelled", reason, fee }),
+    });
+    if (reason === "customer" && fee > 0) {
+      try {
+        localStorage.setItem(CANCEL_FEE_KEY, String(fee));
+      } catch {
+        /* تجاهل */
+      }
+    }
+    showToast("تم إلغاء الطلب. عاد خصم المحفظة إن وُجد.", "success");
+    closeCancelDialog();
+    await loadOrders();
+  } catch (error) {
+    showToast(error.message, "error");
+  } finally {
+    if (button) button.disabled = false;
+  }
+}
+
 async function changeOrderStatus(id, status) {
-  const label = ORDER_STATUS_LABELS[status] || status;
-  const question =
-    status === "delivered"
-      ? "تأكيد استلام الطلب؟ سيظهر في حساب المشتري ويُحسب في الإيرادات."
-      : "إلغاء الطلب؟ لن يُحسب في الإيرادات، وسيعود مبلغ الخصم (إن وُجد) إلى محفظة المشتري.";
-  if (!window.confirm(question)) return;
+  if (!window.confirm("تأكيد استلام الطلب؟ سيظهر في حساب المشتري ويُحسب في الإيرادات، ولا يعود خصم المحفظة.")) return;
   try {
     await adminApi(`/api/admin/orders/${id}/status`, { method: "POST", body: JSON.stringify({ status }) });
-    showToast(`تم تحديث الطلب إلى: ${label}`, "success");
+    showToast("تم تأكيد استلام الطلب.", "success");
     await loadOrders();
   } catch (error) {
     showToast(error.message, "error");
@@ -989,7 +1083,19 @@ function bindOrders() {
   document.getElementById("ordersTableBody").addEventListener("click", (event) => {
     const button = event.target.closest("[data-order-action]");
     if (!button) return;
-    changeOrderStatus(Number(button.dataset.orderId), button.dataset.orderAction);
+    const id = Number(button.dataset.orderId);
+    if (button.dataset.orderAction === "cancelled") {
+      openCancelDialog(id, button.dataset.orderNumber);
+      return;
+    }
+    changeOrderStatus(id, button.dataset.orderAction);
+  });
+
+  document.getElementById("cancelForm")?.addEventListener("submit", confirmCancel);
+  document.getElementById("cancelDialogClose")?.addEventListener("click", closeCancelDialog);
+  document.getElementById("cancelReason")?.addEventListener("change", toggleCancelFee);
+  document.getElementById("cancelDialog")?.addEventListener("close", () => {
+    pendingCancelId = null;
   });
 }
 

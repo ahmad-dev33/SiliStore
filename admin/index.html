@@ -8,7 +8,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;500;600;700;800&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="admin.css?v=20261217d">
+  <link rel="stylesheet" href="admin.css?v=20261217f">
 </head>
 <body>
   <div class="bg"></div>
@@ -269,7 +269,47 @@
           </table>
         </div>
         <p class="table-empty" id="ordersEmpty">لا توجد طلبات بعد، أو لم يتم الاتصال بالخادم.</p>
+
+        <h3 class="analytics-subtitle">مستحقات على زبائن (إلغاء من عند الزبون)</h3>
+        <p class="hint">مبالغ رسوم التوصيل التي لم تتوفر في محفظة الزبون وقت الإلغاء. لا تظهر له كرصيد سالب. راجعها عند دفعه مرة أخرى أو تكرار الإلغاء.</p>
+        <div class="table-wrap">
+          <table class="products-table">
+            <thead>
+              <tr>
+                <th>الزبون</th>
+                <th>الجوال</th>
+                <th>المحفظة</th>
+                <th>الدين</th>
+              </tr>
+            </thead>
+            <tbody id="debtsTableBody"></tbody>
+          </table>
+        </div>
+        <p class="table-empty hidden" id="debtsEmpty">لا توجد مبالغ مستحقة على زبائن.</p>
       </section>
+
+      <dialog class="modal" id="cancelDialog">
+        <form class="modal-card" id="cancelForm">
+          <h3>إلغاء الطلب <span id="cancelOrderNumber"></span></h3>
+          <p class="hint">سيعود خصم المحفظة (إن وُجد) إلى محفظة الزبون لأن الطلب لم يصل إليه.</p>
+          <label class="field">
+            <span>سبب عدم وصول الطلب</span>
+            <select id="cancelReason">
+              <option value="store">ليس من عند الزبون (تأخر أو خطأ في الطلب من المتجر/المندوب)</option>
+              <option value="customer">من عند الزبون (رفض الاستلام / لم يجب / غيّر رأيه)</option>
+            </select>
+          </label>
+          <label class="field hidden" id="cancelFeeField">
+            <span>مبلغ التوصيل الذي يُخصم من الزبون (ل.س)</span>
+            <input type="number" id="cancelFee" min="0" step="1" inputmode="numeric" value="0">
+            <small class="hint">يُخصم من محفظته عند توفرها. إذا لم يتوفر يُسجَّل الباقي ديناً في هذه اللوحة فقط، ولا يظهر رصيد سالب للزبون.</small>
+          </label>
+          <div class="modal-actions">
+            <button class="btn btn-ghost" type="button" id="cancelDialogClose">رجوع</button>
+            <button class="btn btn-danger" type="submit" id="cancelConfirmBtn">تأكيد الإلغاء</button>
+          </div>
+        </form>
+      </dialog>
 
       <section class="panel" id="analyticsPanel">
         <div class="panel-head">
@@ -409,6 +449,6 @@
 
   <script src="../config.js"></script>
   <script src="../products.js"></script>
-  <script src="admin.js?v=20261217e"></script>
+  <script src="admin.js?v=20261217f"></script>
 </body>
 </html>

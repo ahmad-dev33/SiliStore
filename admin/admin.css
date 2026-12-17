@@ -227,6 +227,35 @@ code {
 .check { display: inline-flex; align-items: center; gap: 0.6rem; font-weight: 600; color: #433733; }
 .check input { width: 18px; height: 18px; accent-color: var(--primary); }
 
+.products-tools {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.6rem;
+  align-items: center;
+  margin: 0.9rem 0 0.5rem;
+}
+.products-tools input,
+.products-tools select {
+  padding: 0.6rem 0.85rem;
+  border-radius: 10px;
+  border: 1px solid var(--line);
+  background: #fff;
+  color: var(--text);
+  font: inherit;
+  font-size: 0.9rem;
+}
+.products-tools input {
+  flex: 1 1 240px;
+  min-width: 180px;
+}
+.products-tools input:focus,
+.products-tools select:focus {
+  outline: none;
+  border-color: rgba(139,94,75,0.45);
+  box-shadow: 0 0 0 4px rgba(139,94,75,0.1);
+}
+.products-tools + .hint { margin: 0 0 0.6rem; }
+
 .table-wrap { overflow-x: auto; }
 .products-table { width: 100%; border-collapse: collapse; min-width: 920px; }
 .products-table th, .products-table td {

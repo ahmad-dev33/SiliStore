@@ -359,7 +359,7 @@ function chooseProduct(productId) {
 }
 
 /* المقاسات التي تُطلب من البيانات: قائمة لكل منتج يحددها الأدمن. */
-const NO_SIZE_WORDS = /اجهزة|أجهزة|جهاز|العناية بالبشرة/;
+const NO_SIZE_WORDS = /اجهزة|أجهزة|جهاز|العناية بالبشرة|تجميليات/;
 const DEFAULT_SIZES = ["S", "M", "L", "XL", "XXL"];
 
 function productSizes(productId) {

@@ -71,15 +71,16 @@ code {
 
 .field { display: flex; flex-direction: column; gap: 0.4rem; }
 .field span { font-size: 0.9rem; font-weight: 700; color: #433733; }
-.field input, .field textarea {
+.field input, .field textarea, .field select {
   width: 100%;
   padding: 0.82rem 0.95rem;
   border-radius: 12px;
   border: 1px solid rgba(90,63,53,0.14);
   background: #fff;
   color: var(--text);
+  font: inherit;
 }
-.field input:focus, .field textarea:focus {
+.field input:focus, .field textarea:focus, .field select:focus {
   outline: none;
   border-color: rgba(139,94,75,0.45);
   box-shadow: 0 0 0 4px rgba(139,94,75,0.1);
@@ -390,6 +391,10 @@ code {
 .order-status.pending { background: #fbeee0; color: #9a6a24; }
 .order-status.delivered { background: #e8f1e6; color: #2f6b4f; }
 .order-status.cancelled { background: #f4e6e3; color: #a0463a; }
+.order-status-cell { display: flex; flex-direction: column; gap: 0.3rem; }
+.debt-hint { color: #a0463a; font-weight: 700; }
+.products-table td .hint { display: block; margin-top: 0.2rem; }
+#cancelFeeField .hint { font-size: 0.78rem; color: var(--muted); line-height: 1.6; }
 
 /* ---------------- الزيارات والإعلانات ---------------- */
 .analytics-subtitle {
